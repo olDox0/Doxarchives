@@ -1,0 +1,23 @@
+[build-system]
+requires = [ "setuptools>=61.0",]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doxarchive"
+version = "0.1.0"
+description = "Nexus Data Intelligence & Archive Engine"
+dependencies = [ "click", "zstandard", "rapidfuzz",]
+
+[project.scripts]
+dxarch = "doxarchives_cli:main"
+
+[tool.setuptools]
+packages = [ "engine", "engine.indexer", "engine.processor", "engine.crawler", "utils",]
+py-modules = [ "doxarchives_cli",]
+
+[tool.doxoade]
+ignore = []
+source_dir = "."
+
+[tool.setuptools.package-data]
+"*" = [ "*.txt", "*.md",]

@@ -1,0 +1,7 @@
+# Dependências
+click
+libzim==3.9.0
+psutil
+setuptools==82.0.1
+toml==0.10.2
+zstandard==0.25.0
