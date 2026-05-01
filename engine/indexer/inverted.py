@@ -1,73 +1,78 @@
 # -*- coding: utf-8 -*-
+# engine/indexer/inverted.py
+"""
+InvertedIndexBuilder — Static Binary Index Generator.
+Format: Vocab (Fixed-width) + Postings (Varint/Delta Encoded).
+Compliance: PASC 6.4, PASC 6.14, ADR-001.
+"""
 import struct
-import json
 from pathlib import Path
-from collections import defaultdict
-from engine.processor.native_helper import accel
+
+def encode_varint(n: int) -> bytearray:
+    """Encodes an integer into variable-length bytes (7 bits per byte)."""
+    buf = bytearray()
+    while n >= 0x80:
+        buf.append((n & 0x7F) | 0x80)
+        n >>= 7
+    buf.append(n)
+    return buf
 
 class InvertedIndexBuilder:
+    """
+    Builds an optimized on-disk search index.
+    Designed for O(log N) lookup without loading the whole index into RAM.
+    """
+
     def __init__(self):
-        self.index = defaultdict(list)
-        # Stopwords reduzidas para focar em termos técnicos
-        self.stop_words = {'the', 'and', 'for', 'com', 'para', 'uma', 'pelo', 'pela', 'dos', 'das'}
+        # term -> list of doc_ids
+        self.index = {}
 
-    def add_document(self, doc_id, tokens):
-        """Indexação resiliente para termos técnicos."""
-        # Usamos set() para processar cada palavra única do artigo apenas uma vez
-        for t in set(tokens):
-            t_low = t.lower()
-            length = len(t_low)
-            
-            # REGRAS NEXUS GOLD:
-            # 1. Tamanho razoável (2 a 25 caracteres)
-            if 2 <= length <= 25 and t_low not in self.stop_words:
-                # 2. ACEITA: Alfanuméricos (letras+números) ou símbolos de programação
-                # Isso permite 'python3', 'win32', 'c++', 'c#', etc.
-                if any(c.isalnum() for c in t_low) or '+' in t_low or '#' in t_low:
-                    self.index[t_low].append(doc_id)
+    def add_document(self, doc_id: int, tokens: list):
+        """Adds document tokens to the temporary in-memory map (PASC 6.14)."""
+        for token in tokens:
+            if token not in self.index:
+                self.index[token] = []
+            # Prevent duplicate IDs for the same term in one document
+            if not self.index[token] or self.index[token][-1] != doc_id:
+                self.index[token].append(doc_id)
 
-    def write(self, output_dir):
-        """Grava o índice binário com Fallback Seguro."""
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
+    def write(self, output_dir: str):
+        """
+        Consolidates the index into binary files (PASC 8.13).
+        - vocab.bin: [32b term][4b offset][4b count] -> Fixed width for Binary Search.
+        - postings.bin: [varint doc_id_deltas...] -> Highly compressed list.
+        """
+        out_path = Path(output_dir)
+        out_path.mkdir(parents=True, exist_ok=True)
         
+        vocab_path = out_path / "vocab.bin"
+        postings_path = out_path / "postings.bin"
+        
+        # Sort terms alphabetically for Binary Search (PASC 6.9)
         sorted_terms = sorted(self.index.keys())
-        vocab_path = output_dir / "vocab.bin"
-        postings_path = output_dir / "postings.bin"
-        
-        print(f"   [INDEX] Consolidando {len(sorted_terms)} termos técnicos...")
         
         with open(vocab_path, "wb") as f_voc, open(postings_path, "wb") as f_pst:
             for term in sorted_terms:
-                ids = sorted(self.index[term])
+                doc_ids = sorted(self.index[term])
+                count = len(doc_ids)
                 offset = f_pst.tell()
                 
-                # --- CODIFICAÇÃO DELTA + VARINT ---
+                # 1. Delta Encoding + Varint (Well-Processing PASC 6.4)
+                # Instead of [10, 12, 15], we store [10, 2, 3]
                 last_id = 0
-                compressed_ids = bytearray()
-                for cid in ids:
-                    delta = cid - last_id
-                    
-                    # TENTA USAR ASSEMBLY (ACELERAÇÃO)
-                    try:
-                        chunk = accel.encode_varint(delta)
-                        if not chunk: raise Exception("ASM_FAIL")
-                        compressed_ids.extend(chunk)
-                    except:
-                        # FALLBACK: Varint em Python Puro (Garante que o índice não saia zerado)
-                        n = delta
-                        while n >= 0x80:
-                            compressed_ids.append((n & 0x7F) | 0x80)
-                            n >>= 7
-                        compressed_ids.append(n)
-                    
-                    last_id = cid
+                compressed_data = bytearray()
+                for current_id in doc_ids:
+                    delta = current_id - last_id
+                    compressed_data.extend(encode_varint(delta))
+                    last_id = current_id
                 
-                # Grava a lista de IDs no postings.bin
-                f_pst.write(compressed_ids)
+                f_pst.write(compressed_data)
                 
-                # Grava a entrada no vocab.bin: Termo(32b) + Offset(4b) + Len(4b)
+                # 2. Write Vocab Entry (Fixed 40 bytes)
+                # Term (32 chars) | Offset (4 bytes) | Count (4 bytes)
                 term_bytes = term.encode('utf-8')[:31].ljust(32, b'\x00')
-                f_voc.write(struct.pack("<32sII", term_bytes, offset, len(compressed_ids)))
-        
-        print(f"   [INDEX] Postings: {postings_path.stat().st_size / 1024:.1f} KB | Vocab: {vocab_path.stat().st_size / 1024:.1f} KB")
+                f_voc.write(struct.pack("<32sII", term_bytes, offset, count))
+                
+        # PASC 6.14: Clear memory after write
+        self.index.clear()
+        print(f"✅ [INDEX] Created {len(sorted_terms)} terms in {vocab_path.name}")

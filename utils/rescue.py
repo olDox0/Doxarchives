@@ -5,7 +5,8 @@
 # SYNC: 2026-04-28 00:24:38
 # ============================================================
 
-# doxoade/doxoade/rescue.py
+# -*- coding: utf-8 -*-
+# utils/rescue.py
 """
 Rescue System - Lazarus Protocol v41.7.
 Forensic UI, emergency recovery and state reversion.
@@ -14,15 +15,19 @@ Compliance: MPoT-4, MPoT-5, PASC-6, Aegis Protocol.
 import sys
 import os
 import json
-from . import nexus_db as sqlite3  # noqa
 import hashlib
 import datetime
 import logging
+import traceback
+
 from pathlib import Path
 from typing import Dict, Any, Optional
 from subprocess import run as sub_run, Popen as sub_popen
 from shutil import which as find_executable
-from .doxcolors import Fore, Style
+
+from . import nexus_db as sqlite3  # noqa
+from utils.doxcolors import Fore, Style
+
 __all__ = ['activate_protocol', 'analyze_crash']
 
 def run_git_command(args: list) -> Optional[str]:
@@ -118,22 +123,43 @@ def _save_crash_to_db(crash_hash: str, content: str, rel_path: str, info: dict):
         logging.error(f'Autopsy DB write failed: {e}')
 
 def activate_protocol(error_text: str):
-    """Main entry point for Lazarus Protocol (PASC-10)."""
-    if error_text is None:
-        raise ValueError("activate_protocol: str 'error_text' não pode ser None.")
-    if not error_text:
-        return
-    print('\n' + Fore.RED + Style.BRIGHT + '!' * 60)
-    print('   [FATAL SYSTEM CRASH DETECTED]')
-    print('!' * 60 + Style.RESET_ALL)
-    info = analyze_crash(error_text)
-    if info['file']:
-        _render_dual_forensic_report(info)
-    print(f'\n{Fore.WHITE}{Style.BRIGHT}--- RESCUE OPTIONS ---{Style.RESET_ALL}')
-    print(f'{Fore.YELLOW}1.{Style.RESET_ALL} [GIT] Revert file to {Fore.GREEN}STABLE{Style.RESET_ALL} version.')
-    print(f'{Fore.YELLOW}2.{Style.RESET_ALL} [EDIT] Open editor to fix manually.')
-    print(f'{Fore.YELLOW}3.{Style.RESET_ALL} [INFO] View full traceback.')
-    _handle_user_choice(input(f'\n{Fore.CYAN}Choice (1-3): {Style.RESET_ALL}').strip(), info, error_text)
+    """
+    Protocolo Lazarus: Captura o estado do sistema no crash.
+    Compliance: PASC 8.9 (Fail-Control), PASC 6.15 (Err Info).
+    """
+    crash_time = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_dir = Path(".doxoade/crash_logs")
+    log_dir.mkdir(parents=True, exist_ok=True)
+    
+    log_file = log_dir / f"crash_{crash_time}.log"
+    
+    print(f"\n{Fore.ERROR}🚨 [RESCUE] FALHA CRÍTICA DETECTADA!{Style.RESET_ALL}")
+    
+    # 1. Registro Forense (PASC 8.16)
+    forensic_data = {
+        "timestamp": crash_time,
+        "traceback": error_text,
+        "os": sys.platform,
+        "python": sys.version,
+        "argv": sys.argv
+    }
+    
+    with open(log_file, "w", encoding="utf-8") as f:
+        json.dump(forensic_data, f, indent=4)
+        
+    # 2. Interface Visual de Diagnóstico (PASC 8.19)
+    print(f"{Fore.WARNING}  ├─ Log salvo em: {log_file}")
+    
+    # Tenta identificar a causa provável (PASC 1.5)
+    if "MemoryError" in error_text:
+        print(f"  ├─ Causa Provável: {Fore.RED}Estouro de Memória RAM (Celeron N2808 limite).")
+    elif "sqlite3.OperationalError" in error_text:
+        print(f"  ├─ Causa Provável: {Fore.RED}Database Lock ou Permissão de Escrita.")
+    
+    print(f"{Fore.PRIMARY}  └─ Dica: Tente reduzir o --batch para poupar RAM.{Style.RESET_ALL}")
+    
+    # PASC 8.14: Mantém o encerramento limpo
+    sys.exit(1)
 
 def _render_dual_forensic_report(info: dict):
     """Renders visual contrast between broken and stable code (Chief-Gold UI)."""
