@@ -88,38 +88,47 @@ class DataPipeline:
     def _stage_storage(self):
         import sqlite3
         import zstandard as zstd
-        import os
         
-        # Limpeza PASC 8.20
-        if os.path.exists(self.db_path):
-            try: os.remove(self.db_path)
-            except: pass
-
         conn = sqlite3.connect(self.db_path)
         conn.execute("PRAGMA journal_mode=WAL")
+        
+        # Tabela de Prosa
         conn.execute("CREATE TABLE IF NOT EXISTS articles (id INTEGER PRIMARY KEY, title TEXT, prose BLOB)")
         
+        # NOVA: Tabela de Snippets (PASC 8.13)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS code_snippets (
+                id INTEGER PRIMARY KEY,
+                article_id INTEGER,
+                language TEXT,
+                snippet BLOB,
+                FOREIGN KEY(article_id) REFERENCES articles(id)
+            )
+        """)
+        
         cctx = zstd.ZstdCompressor(level=9)
-        batch = []
         
         while True:
             item = self.q_processed.get()
             if item is None: break
             
+            # 1. Salva Artigo
             compressed_prose = cctx.compress(item['prose'].encode('utf-8', 'ignore'))
-            batch.append((item['title'], compressed_prose))
+            cursor = conn.execute("INSERT INTO articles (title, prose) VALUES (?, ?)", 
+                                (item['title'], compressed_prose))
+            article_id = cursor.lastrowid
             
-            if len(batch) >= self.batch_size:
-                # INSERT correto para 3 colunas (id=null para auto-incremento)
-                conn.executemany("INSERT INTO articles (title, prose) VALUES (?, ?)", batch)
+            # 2. Salva Snippets de Código detectados (PASC 6.13)
+            for snip in item['code_snippets']:
+                compressed_code = cctx.compress(snip['code'].encode('utf-8', 'ignore'))
+                conn.execute("INSERT INTO code_snippets (article_id, language, snippet) VALUES (?, ?, ?)",
+                            (article_id, snip['lang'], compressed_code))
+            
+            if self.processed_count % self.batch_size == 0:
                 conn.commit()
-                self.processed_count += len(batch)
-                batch = []
+            
+            self.processed_count += 1
             self.q_processed.task_done()
 
-        if batch:
-            conn.executemany("INSERT INTO articles (title, prose) VALUES (?, ?)", batch)
-            conn.commit()
-            self.processed_count += len(batch)
-        
+        conn.commit()
         conn.close()

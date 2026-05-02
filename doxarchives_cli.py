@@ -6,8 +6,10 @@ Compliance: PASC 6.7 (Lazy Loading), PASC 6.8 (N-Colors), PASC 8.1.
 """
 import sys
 import os
+import re
 import time
 from pathlib import Path
+from utils.doxcolors import Fore, Style
 import click
 
 # PASC 6.8: Importação leve de cores (Nexus UI)
@@ -64,7 +66,7 @@ def index(zim_path, output, batch):
         # Agora, para conformidade PASC 6.4, vamos extrair os tokens do DB 
         # para gerar o índice binário final sem re-processar o ZIM.
         
-        click.echo(f"{Fore.CYAN}📦 Gerando Índice Binário Final...")
+        print(f"{Fore.CYAN}📦 Gerando Índice Binário Final...")
         import sqlite3
         import zstandard as zstd
         dctx = zstd.ZstdDecompressor()
@@ -97,15 +99,13 @@ def stats():
     
     run_environment_check()
     mon = PerformanceMonitor()
-    click.echo(f"{Fore.CYAN}📊 Uso de RAM Atual: {mon.get_ram_usage():.2f} MB")
+    print(f"{Fore.CYAN}📊 Uso de RAM Atual: {mon.get_ram_usage():.2f} MB")
 
 @cli.command()
 @click.argument('query')
 @click.option('--data', '-d', default='data/', help='Diretório dos índices.')
 def search(query, data):
-    """[SEARCH] Busca um termo no índice binário e exibe resultados."""
-    
-    # PASC 6.7: Lazy Loading para inicialização instantânea
+    """[SEARCH] Busca um termo e exibe com UI Nexus (Laranja/Esmeralda)."""
     from engine.indexer.search_engine import NexusSearcher
     
     data_path = Path(data)
@@ -113,39 +113,50 @@ def search(query, data):
     index_dir = data_path / "index"
     
     if not db_path.exists():
-        click.secho(f"❌ Erro: Base de dados não encontrada em {db_path}", fg='red')
+        click.secho(f"❌ Erro: Base de dados não encontrada.", fg='red')
         return
 
     searcher = NexusSearcher(str(index_dir), str(db_path))
-    
-    click.secho(f"🔍 Buscando por: '{query}'...", fg='cyan')
-    
-    start_time = time.time()
     results = searcher.search(query)
-    duration = time.time() - start_time
     
     if not results:
-        click.echo(f"{Fore.STABLE} nenhum resultado encontrado para '{query}'.")
+        print(f"{Fore.STABLE}Nenhum resultado para '{query}'.")
         return
 
-    # PASC 8.19: Exibição Elegante dos Resultados
-    click.echo(f"{Fore.SUCCESS} {len(results)} resultados encontrados em {duration:.4f}s\n")
-    
     for i, res in enumerate(results, 1):
-        # Header do Resultado
-        header = f"{Fore.PRIMARY}{Style.BRIGHT}{i}. {res['title']}{Style.RESET_ALL}"
-        click.echo(header)
+        # 1. Título em LARANJA (Upper)
+        print(f"\n{Fore.ORANGE }■ {res['title'].upper()}{Style.RESET_ALL}")
         
-        # Meta-info
-        meta = f"{Fore.STABLE}ID: {res['id']} | Ref: {res['title'][:20]}..."
-        click.echo(meta)
-        
-        # Snippet (PASC 8.10: Legibilidade)
-        snippet = res['snippet'].replace('\n', ' ')
-        click.echo(f"{Fore.WHITE}   {snippet}")
-        click.echo("-" * 40)
+        # 2. Meta-info em Cinza
+        print(f"{Fore.STABLE}   [REF: {res['id']:05d} | NEXUS-ARCHIVE]{Style.RESET_ALL}")
 
-    click.echo(f"\n{Fore.STABLE}Fim dos resultados.")
+        # 3. Highlighting em ESMERALDA
+        snippet = res['snippet']
+        # Faz o destaque da palavra buscada
+        highlighted = re.sub(
+            f"({re.escape(query)})", 
+            f"{Fore.EMERALD}{Style.BRIGHT}\\1{Style.RESET_ALL}{Fore.WHITE}", 
+            snippet, 
+            flags=re.IGNORECASE
+        )
+        
+        print(f"{Fore.WHITE}   {highlighted}{Style.RESET_ALL}")
+        
+        # Divisória Nexus
+        # 4. Exibição de Códigos/Fórmulas (Markdown Style)
+        if res['codes']:
+            for code_obj in res['codes']:
+                lang = code_obj['lang'].upper()
+                print(f"\n   {Fore.STABLE}┌── {lang} CODE BLOCK ──┐")
+                
+                # Indenta o código para legibilidade
+                indented_code = "   │ " + code_obj['code'].replace('\n', '\n   │ ')
+                print(f"{Fore.LIGHTBLACK_EX}{indented_code}")
+                print(f"   {Fore.STABLE}└──────────────────────┘")
+
+        print(f"{Fore.GREY}   " + "─" * 55)
+
+    print(f"\n{Fore.STABLE}Busca finalizada.{Style.RESET_ALL}")
 
 if __name__ == '__main__':
     # PASC 6.3: Windows UTF-8 Fix
