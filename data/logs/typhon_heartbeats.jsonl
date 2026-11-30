@@ -1,0 +1,245 @@
+{"timestamp": "2026-08-03T16:04:46.576197", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.687526", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.693160", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.693160", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.698201", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.698201", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "DETECTAVEL"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.703304", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.707820", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SEM_INJECTOR"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.707820", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.718488", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.718488", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.723595", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "DETECTAVEL"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.723595", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:04:46.728619", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL"}, "pid": 6844}
+{"timestamp": "2026-08-03T16:28:28.416763", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch"}, "pid": 6764}
+{"timestamp": "2026-08-03T17:14:08.137972", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.481293", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.527003", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.562832", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.592857", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.633728", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "SEM_INJECTOR"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.669387", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.710040", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SEM_INJECTOR"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.735392", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.796091", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.826510", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.867388", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "SEM_INJECTOR"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.897600", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect"}, "pid": 8136}
+{"timestamp": "2026-08-03T17:14:08.928224", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL"}, "pid": 8136}
+{"timestamp": "2026-08-03T20:38:04.501294", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch", "f": "hades.dict.mismatch"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.720354", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL", "f": "hades.dict.mismatch"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.745606", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header", "f": "hades.frame.header"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.765863", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL", "f": "hades.frame.header"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.786095", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead", "f": "extractor.junk.lead"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.811929", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "SEM_INJECTOR", "f": "extractor.junk.lead"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.933960", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa", "f": "extractor.evap.silenciosa"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.953990", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SEM_INJECTOR", "f": "extractor.evap.silenciosa"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:04.984553", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar", "f": "fts5.grammar"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:05.060580", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL", "f": "fts5.grammar"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:05.085942", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision", "f": "nexus.id.collision"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:05.106610", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "SEM_INJECTOR", "f": "nexus.id.collision"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:05.136825", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect", "f": "hades.stub.redirect"}, "pid": 4348}
+{"timestamp": "2026-08-03T20:38:05.167489", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL", "f": "hades.stub.redirect"}, "pid": 4348}
+{"timestamp": "2026-08-03T21:01:08.359373", "subsystem": "TYPHON", "action": "SONDA_PONTE", "data": {"motivo": "sonda_ponte", "f": "sonda_ponte"}, "pid": 5808}
+{"timestamp": "2026-08-03T22:04:13.547749", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch", "f": "hades.dict.mismatch"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:13.994872", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL", "f": "hades.dict.mismatch"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.030237", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header", "f": "hades.frame.header"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.070912", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL", "f": "hades.frame.header"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.104581", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead", "f": "extractor.junk.lead"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.141853", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "SEM_INJECTOR", "f": "extractor.junk.lead"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.172476", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa", "f": "extractor.evap.silenciosa"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.204803", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SEM_INJECTOR", "f": "extractor.evap.silenciosa"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.243439", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar", "f": "fts5.grammar"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.294395", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL", "f": "fts5.grammar"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.335157", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision", "f": "nexus.id.collision"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.365296", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "SEM_INJECTOR", "f": "nexus.id.collision"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.406012", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect", "f": "hades.stub.redirect"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:04:14.446874", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL", "f": "hades.stub.redirect"}, "pid": 1984}
+{"timestamp": "2026-08-03T22:30:14.839038", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch", "f": "hades.dict.mismatch"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:15.289556", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL", "f": "hades.dict.mismatch"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:15.325454", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header", "f": "hades.frame.header"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:15.355922", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL", "f": "hades.frame.header"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:15.421566", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead", "f": "extractor.junk.lead"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:15.553584", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "DETECTAVEL", "f": "extractor.junk.lead"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:15.589513", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa", "f": "extractor.evap.silenciosa"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.079008", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SILENCIOSA", "f": "extractor.evap.silenciosa"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.109376", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar", "f": "fts5.grammar"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.180356", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL", "f": "fts5.grammar"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.210789", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision", "f": "nexus.id.collision"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.378415", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "DETECTAVEL", "f": "nexus.id.collision"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.409260", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect", "f": "hades.stub.redirect"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:30:27.444694", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL", "f": "hades.stub.redirect"}, "pid": 4828}
+{"timestamp": "2026-08-03T22:37:06.073381", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch", "f": "hades.dict.mismatch"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.489867", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL", "f": "hades.dict.mismatch"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.520109", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header", "f": "hades.frame.header"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.560687", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL", "f": "hades.frame.header"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.591374", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead", "f": "extractor.junk.lead"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.774098", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "DETECTAVEL", "f": "extractor.junk.lead"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.809437", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa", "f": "extractor.evap.silenciosa"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.860725", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SILENCIOSA", "f": "extractor.evap.silenciosa"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.896164", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar", "f": "fts5.grammar"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.946782", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL", "f": "fts5.grammar"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:06.992802", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision", "f": "nexus.id.collision"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:07.160192", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "DETECTAVEL", "f": "nexus.id.collision"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:07.195519", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect", "f": "hades.stub.redirect"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:37:07.226311", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL", "f": "hades.stub.redirect"}, "pid": 4704}
+{"timestamp": "2026-08-03T22:43:55.805413", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch", "f": "hades.dict.mismatch"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.146928", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL", "f": "hades.dict.mismatch"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.171004", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header", "f": "hades.frame.header"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.211361", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL", "f": "hades.frame.header"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.242209", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead", "f": "extractor.junk.lead"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.364675", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "DETECTAVEL", "f": "extractor.junk.lead"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.424932", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa", "f": "extractor.evap.silenciosa"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.465708", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SILENCIOSA", "f": "extractor.evap.silenciosa"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.496138", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar", "f": "fts5.grammar"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.551596", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL", "f": "fts5.grammar"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.587619", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision", "f": "nexus.id.collision"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.750278", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "DETECTAVEL", "f": "nexus.id.collision"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.780703", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect", "f": "hades.stub.redirect"}, "pid": 3220}
+{"timestamp": "2026-08-03T22:43:56.816067", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL", "f": "hades.stub.redirect"}, "pid": 3220}
+{"timestamp": "2026-08-03T23:20:09.621103", "subsystem": "TYPHON", "action": "SONDA_PONTE", "data": {"motivo": "sonda_ponte", "f": "sonda_ponte"}, "pid": 5592}
+{"timestamp": "2026-08-03T23:20:44.262056", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.dict.mismatch", "f": "hades.dict.mismatch"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.546514", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.dict.mismatch", "status": "DETECTAVEL", "f": "hades.dict.mismatch"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.587132", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.frame.header", "f": "hades.frame.header"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.638296", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.frame.header", "status": "DETECTAVEL", "f": "hades.frame.header"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.678802", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.junk.lead", "f": "extractor.junk.lead"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.825876", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.junk.lead", "status": "DETECTAVEL", "f": "extractor.junk.lead"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.861537", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "extractor.evap.silenciosa", "f": "extractor.evap.silenciosa"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.897056", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "extractor.evap.silenciosa", "status": "SILENCIOSA", "f": "extractor.evap.silenciosa"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:44.937676", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "fts5.grammar", "f": "fts5.grammar"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:45.008783", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "fts5.grammar", "status": "DETECTAVEL", "f": "fts5.grammar"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:45.049511", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "nexus.id.collision", "f": "nexus.id.collision"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:45.537169", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "nexus.id.collision", "status": "DETECTAVEL", "f": "nexus.id.collision"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:45.577729", "subsystem": "TYPHON", "action": "CHAOS_INJECT", "data": {"motivo": "hades.stub.redirect", "f": "hades.stub.redirect"}, "pid": 5572}
+{"timestamp": "2026-08-03T23:20:45.618289", "subsystem": "TYPHON", "action": "CHAOS_VERDICT", "data": {"motivo": "hades.stub.redirect", "status": "DETECTAVEL", "f": "hades.stub.redirect"}, "pid": 5572}
+{"timestamp": "2026-08-04T12:19:01.263759", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught SyntaxError: Unexpected token ')'", "line": 853}, "pid": 5096}
+{"timestamp": "2026-08-04T12:19:02.884139", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: ThothUI is not defined", "line": 1072}, "pid": 5096}
+{"timestamp": "2026-08-04T12:31:34.758112", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Magnesium-31", "results": 20, "suggestions": 0}, "pid": 492}
+{"timestamp": "2026-08-04T12:32:02.905615", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 21796, "bank": 1, "orig": 21796, "raw": false}, "pid": 492}
+{"timestamp": "2026-08-04T12:32:16.086536", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8320, "bank": 1, "orig": 8320, "raw": false}, "pid": 492}
+{"timestamp": "2026-08-04T12:32:19.568598", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8320, "bank": 1, "orig": 8320, "raw": true}, "pid": 492}
+{"timestamp": "2026-08-04T12:32:25.742916", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8320, "bank": 1, "orig": 8320, "raw": false}, "pid": 492}
+{"timestamp": "2026-08-04T12:32:44.744426", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8320, "bank": 1, "orig": 8320, "raw": true}, "pid": 492}
+{"timestamp": "2026-08-04T12:33:08.494448", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7597, "bank": 1, "orig": 7597, "raw": true}, "pid": 492}
+{"timestamp": "2026-08-04T12:33:14.937030", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7597, "bank": 1, "orig": 7597, "raw": false}, "pid": 492}
+{"timestamp": "2026-08-04T15:06:26.473459", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Bromine-78m", "results": 0, "suggestions": 5}, "pid": 5568}
+{"timestamp": "2026-08-04T15:07:01.703696", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Redes de campus", "results": 0, "suggestions": 5}, "pid": 5568}
+{"timestamp": "2026-08-04T15:07:13.147997", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "oxide", "results": 0, "suggestions": 0}, "pid": 5568}
+{"timestamp": "2026-08-04T15:08:42.306098", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "algoritmo", "results": 0, "suggestions": 4}, "pid": 5568}
+{"timestamp": "2026-08-04T15:16:35.196189", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Pixel Slate", "results": 20, "suggestions": 0}, "pid": 3820}
+{"timestamp": "2026-08-04T15:17:01.713183", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4235, "bank": 0, "orig": 4235, "raw": false}, "pid": 3820}
+{"timestamp": "2026-08-04T15:17:28.368518", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8659, "bank": 0, "orig": 8659, "raw": false}, "pid": 3820}
+{"timestamp": "2026-08-04T15:17:43.730985", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8659, "bank": 0, "orig": 8659, "raw": false}, "pid": 3820}
+{"timestamp": "2026-08-04T15:17:47.958364", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4608, "bank": 0, "orig": 4608, "raw": false}, "pid": 3820}
+{"timestamp": "2026-08-04T15:20:18.351879", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "forward", "results": 40, "suggestions": 0}, "pid": 6384}
+{"timestamp": "2026-08-04T15:20:37.033991", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "physics", "results": 40, "suggestions": 0}, "pid": 6384}
+{"timestamp": "2026-08-04T15:20:40.455433", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 9218, "bank": 0, "orig": 9218, "raw": false}, "pid": 6384}
+{"timestamp": "2026-08-04T15:21:14.686100", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 380, "bank": 0, "orig": 380, "raw": false}, "pid": 6384}
+{"timestamp": "2026-08-04T15:21:25.968633", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "quantic", "results": 1, "suggestions": 0}, "pid": 6384}
+{"timestamp": "2026-08-04T15:21:28.181340", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 3176, "bank": 1, "orig": 3176, "raw": false}, "pid": 6384}
+{"timestamp": "2026-08-04T15:53:26.487098", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Pixel Slate", "results": 20, "suggestions": 0}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:30.316967", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:33.190363", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:36.147751", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:38.067847", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:39.033448", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:40.668740", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T15:53:43.919178", "subsystem": "TYPHON", "action": "CLIENT_ERROR", "data": {"msg": "Uncaught ReferenceError: p is not defined", "line": 839}, "pid": 6860}
+{"timestamp": "2026-08-04T16:09:17.294962", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Pixel Slate", "results": 20, "suggestions": 0}, "pid": 2192}
+{"timestamp": "2026-08-04T16:09:29.552603", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4235, "bank": 0, "orig": 4235, "raw": false}, "pid": 2192}
+{"timestamp": "2026-08-04T16:11:21.961050", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "fisica", "results": 31, "suggestions": 0}, "pid": 2192}
+{"timestamp": "2026-08-04T16:11:35.380825", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4598, "bank": 0, "orig": 4598, "raw": false}, "pid": 2192}
+{"timestamp": "2026-08-04T17:07:59.867740", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "latex", "results": 40, "suggestions": 0}, "pid": 7052}
+{"timestamp": "2026-08-04T17:08:02.736934", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2335, "bank": 0, "orig": 2335, "raw": false}, "pid": 7052}
+{"timestamp": "2026-08-04T17:09:02.069526", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8160, "bank": 0, "orig": 8160, "raw": false}, "pid": 7052}
+{"timestamp": "2026-08-04T17:10:38.372423", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "latex", "results": 40, "suggestions": 0}, "pid": 4816}
+{"timestamp": "2026-08-04T17:10:41.834714", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2335, "bank": 0, "orig": 2335, "raw": false}, "pid": 4816}
+{"timestamp": "2026-08-04T17:12:24.632806", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 5679, "bank": 0, "orig": 5679, "raw": false}, "pid": 4816}
+{"timestamp": "2026-08-04T17:12:31.339367", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 5679, "bank": 0, "orig": 5679, "raw": true}, "pid": 4816}
+{"timestamp": "2026-08-04T17:12:33.791632", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 5679, "bank": 0, "orig": 5679, "raw": false}, "pid": 4816}
+{"timestamp": "2026-08-04T17:12:56.189749", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 883, "bank": 0, "orig": 883, "raw": false}, "pid": 4816}
+{"timestamp": "2026-08-04T17:23:25.505309", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "latex", "results": 40, "suggestions": 0}, "pid": 3468}
+{"timestamp": "2026-08-04T17:23:28.308569", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2335, "bank": 0, "orig": 2335, "raw": false}, "pid": 3468}
+{"timestamp": "2026-08-04T17:25:26.002917", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "neuronio", "results": 20, "suggestions": 0}, "pid": 3468}
+{"timestamp": "2026-08-04T17:25:30.329384", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4237, "bank": 0, "orig": 4237, "raw": false}, "pid": 3468}
+{"timestamp": "2026-08-04T17:26:10.726352", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4237, "bank": 0, "orig": 4237, "raw": true}, "pid": 3468}
+{"timestamp": "2026-08-04T17:26:37.175134", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "LLM", "results": 16, "suggestions": 0}, "pid": 3468}
+{"timestamp": "2026-08-04T17:26:40.528916", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8423, "bank": 0, "orig": 8423, "raw": true}, "pid": 3468}
+{"timestamp": "2026-08-04T17:27:01.375258", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8423, "bank": 0, "orig": 8423, "raw": false}, "pid": 3468}
+{"timestamp": "2026-08-04T17:28:07.528396", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 1064, "bank": 0, "orig": 1064, "raw": false}, "pid": 3468}
+{"timestamp": "2026-08-04T17:28:35.880264", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 6477, "bank": 0, "orig": 6477, "raw": false}, "pid": 3468}
+{"timestamp": "2026-08-04T17:31:13.223698", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "transformer", "results": 40, "suggestions": 0}, "pid": 3788}
+{"timestamp": "2026-08-04T17:32:29.419069", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "deep learning", "results": 40, "suggestions": 0}, "pid": 3788}
+{"timestamp": "2026-08-04T17:32:34.282730", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2644, "bank": 0, "orig": 2644, "raw": false}, "pid": 3788}
+{"timestamp": "2026-08-04T17:33:42.259448", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 1327, "bank": 0, "orig": 1327, "raw": false}, "pid": 3788}
+{"timestamp": "2026-08-04T17:33:52.232672", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 3788}
+{"timestamp": "2026-08-04T17:33:57.550220", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 3788}
+{"timestamp": "2026-08-04T17:34:26.573658", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 3788}
+{"timestamp": "2026-08-04T18:02:28.303644", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 608}
+{"timestamp": "2026-08-04T18:02:31.771662", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 608}
+{"timestamp": "2026-08-04T18:02:59.958778", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 608}
+{"timestamp": "2026-08-04T18:03:52.007139", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2160, "bank": 0, "orig": 2160, "raw": true}, "pid": 608}
+{"timestamp": "2026-08-04T18:04:01.014337", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2160, "bank": 0, "orig": 2160, "raw": false}, "pid": 608}
+{"timestamp": "2026-08-04T18:04:29.388201", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2768, "bank": 0, "orig": 2768, "raw": false}, "pid": 608}
+{"timestamp": "2026-08-04T18:04:55.768330", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2768, "bank": 0, "orig": 2768, "raw": true}, "pid": 608}
+{"timestamp": "2026-08-04T18:05:12.355155", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 3630, "bank": 0, "orig": 3630, "raw": true}, "pid": 608}
+{"timestamp": "2026-08-04T21:10:12.104344", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 1980}
+{"timestamp": "2026-08-04T21:10:14.956488", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 1980}
+{"timestamp": "2026-08-04T21:13:59.365798", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:18:21.038580", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 1050, "bank": 0, "orig": 1050, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:20:40.742676", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 9280, "bank": 0, "orig": 9280, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:20:53.642599", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2768, "bank": 0, "orig": 2768, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:22:48.402544", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "gpt", "results": 22, "suggestions": 0}, "pid": 1980}
+{"timestamp": "2026-08-04T21:23:03.670566", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 6936, "bank": 0, "orig": 6936, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:25:22.480644", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7192, "bank": 0, "orig": 7192, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:26:02.797574", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4883, "bank": 0, "orig": 4883, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:30:58.699194", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4883, "bank": 0, "orig": 4883, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:31:26.890940", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7692, "bank": 0, "orig": 7692, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:35:42.762662", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "mastercard", "results": 20, "suggestions": 0}, "pid": 1980}
+{"timestamp": "2026-08-04T21:36:35.427280", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "transferencia", "results": 20, "suggestions": 0}, "pid": 1980}
+{"timestamp": "2026-08-04T21:36:53.092074", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 3551, "bank": 0, "orig": 3551, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:37:27.611243", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 3551, "bank": 0, "orig": 3551, "raw": false}, "pid": 1980}
+{"timestamp": "2026-08-04T21:41:56.133233", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "1969", "results": 40, "suggestions": 0}, "pid": 1980}
+{"timestamp": "2026-08-04T21:42:45.241071", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 844, "bank": 0, "orig": 844, "raw": false}, "pid": 1980}
+{"timestamp": "2026-08-04T21:42:51.032447", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 844, "bank": 0, "orig": 844, "raw": true}, "pid": 1980}
+{"timestamp": "2026-08-04T21:49:19.899091", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "codex", "results": 40, "suggestions": 0}, "pid": 864}
+{"timestamp": "2026-08-04T21:50:08.813449", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4883, "bank": 0, "orig": 4883, "raw": false}, "pid": 864}
+{"timestamp": "2026-08-04T21:52:20.946005", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 864}
+{"timestamp": "2026-08-04T21:52:23.990118", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 864}
+{"timestamp": "2026-08-04T21:53:04.516729", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 864}
+{"timestamp": "2026-08-04T21:53:14.306904", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 864}
+{"timestamp": "2026-08-04T21:53:24.023242", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 864}
+{"timestamp": "2026-08-04T21:53:38.499790", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 864}
+{"timestamp": "2026-08-04T21:54:00.668521", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 864}
+{"timestamp": "2026-08-04T21:54:38.451391", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 864}
+{"timestamp": "2026-08-04T21:56:49.687822", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 864}
+{"timestamp": "2026-08-04T22:11:32.055750", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 1804}
+{"timestamp": "2026-08-04T22:11:35.146717", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 1804}
+{"timestamp": "2026-08-04T22:12:34.338341", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 1804}
+{"timestamp": "2026-08-04T22:13:15.811635", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 1804}
+{"timestamp": "2026-08-04T22:13:48.586083", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": true}, "pid": 1804}
+{"timestamp": "2026-08-04T22:33:06.143786", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 6264}
+{"timestamp": "2026-08-04T22:33:13.124469", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 6264}
+{"timestamp": "2026-08-04T22:33:35.269232", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 6264}
+{"timestamp": "2026-08-05T00:31:45.790662", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "softmax", "results": 8, "suggestions": 0}, "pid": 6668}
+{"timestamp": "2026-08-05T00:31:57.597447", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 8941, "bank": 0, "orig": 8941, "raw": false}, "pid": 6668}
+{"timestamp": "2026-08-05T12:13:51.553070", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "linux", "results": 40, "suggestions": 0}, "pid": 6072}
+{"timestamp": "2026-08-05T12:14:00.377658", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 709, "bank": 0, "orig": 709, "raw": false}, "pid": 6072}
+{"timestamp": "2026-08-05T12:14:46.682479", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "chemistry", "results": 38, "suggestions": 0}, "pid": 6072}
+{"timestamp": "2026-08-05T12:14:55.508162", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 972, "bank": 0, "orig": 972, "raw": false}, "pid": 6072}
+{"timestamp": "2026-08-05T18:36:59.693456", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Video In Video Out", "results": 21, "suggestions": 0}, "pid": 1460}
+{"timestamp": "2026-08-05T18:37:16.512471", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2069, "bank": 0, "orig": 2069, "raw": false}, "pid": 1460}
+{"timestamp": "2026-08-05T18:38:08.189574", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 5450, "bank": 0, "orig": 5450, "raw": false}, "pid": 1460}
+{"timestamp": "2026-08-05T18:39:06.393082", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Hardware livre", "results": 20, "suggestions": 0}, "pid": 1460}
+{"timestamp": "2026-08-05T18:39:09.332720", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 2589, "bank": 0, "orig": 2589, "raw": false}, "pid": 1460}
+{"timestamp": "2026-08-05T18:54:21.125690", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "Plastic", "results": 40, "suggestions": 0}, "pid": 2644}
+{"timestamp": "2026-08-05T18:54:41.733674", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7101, "bank": 0, "orig": 7101, "raw": false}, "pid": 2644}
+{"timestamp": "2026-08-05T18:55:24.307924", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7101, "bank": 0, "orig": 7101, "raw": false}, "pid": 2644}
+{"timestamp": "2026-08-10T01:11:44.871199", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "oxidation", "results": 34, "suggestions": 0}, "pid": 5576}
+{"timestamp": "2026-08-10T01:11:47.086995", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "oxidation", "results": 34, "suggestions": 0}, "pid": 5576}
+{"timestamp": "2026-08-10T01:11:54.597005", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 6189, "bank": 0, "orig": 6189, "raw": false}, "pid": 5576}
+{"timestamp": "2026-08-14T00:36:30.419369", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "github", "results": 40, "suggestions": 0}, "pid": 1972}
+{"timestamp": "2026-08-14T00:36:33.296136", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 7106, "bank": 0, "orig": 7106, "raw": false}, "pid": 1972}
+{"timestamp": "2026-09-22T17:23:07.372937", "subsystem": "TYPHON", "action": "SEARCH", "data": {"query": "gcc", "results": 20, "suggestions": 0}, "pid": 5132}
+{"timestamp": "2026-09-22T17:24:55.591280", "subsystem": "TYPHON", "action": "GET_ARTICLE", "data": {"id_recebido": 4359, "bank": 0, "orig": 4359, "raw": false}, "pid": 5132}

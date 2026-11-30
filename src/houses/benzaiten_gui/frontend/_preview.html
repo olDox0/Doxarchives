@@ -1,0 +1,701 @@
+<!-- frontend/layout.html — esqueleto-mestre -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thotharchive</title>
+<style data-embed="styles/tokens.css">
+/* styles/tokens.css — paleta Doxoade + tipografia local + scrollbar */
+:root{
+  /* fundo escuro (Piano Black / Mortar / Blue-Magenta) */
+  --bg-dark:#0f0d0f; --panel:#19171a; --panel-light:#2f2e30; --border:#4c4552;
+  /* texto */
+  --text-main:#d2dce6; --text-soft:#c4d0ae; --text-muted:#7c7884;
+  /* destaque frio */
+  --accent:#26bc5f; --accent-dark:#197b3f;
+  /* destaque quente */
+  --target:#ff6700; --target-dark:#e05a00; --warn:#e8aa00; --magenta:#c81576;
+  /* secundária fria */
+  --blue:#006cff;
+  /* pastéis (fluxo grama) */
+  --pastel-orange:#E38D53; --pastel-pink:#CE699E; --pastel-blue:#4D91E8; --pastel-green:#57B87C;
+  --dp-orange:#5a3821; --dp-pink:#52293f; --dp-blue:#1e395c; --dp-green:#224931;
+  /* terminal */
+  --term-bg:#0a331a;
+
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 8px 30px rgba(0,0,0,.45);
+  --glow:0 0 0 1px rgba(38,188,95,.35), 0 10px 30px rgba(38,188,95,.10);
+  --t:180ms cubic-bezier(.4,0,.2,1);
+
+  /* três vozes LOCAIS: display condensada / corpo variável / mono de engenharia */
+  --font-display:'Bahnschrift','Segoe UI Variable Display','DIN Alternate',system-ui,sans-serif;
+  --font-body:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-mono:'Cascadia Code','Cascadia Mono','Consolas',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:var(--font-body); color:var(--text-main);
+  background:var(--bg-dark); overflow:hidden;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px;border:2px solid var(--bg-dark)}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+::selection{background:rgba(38,188,95,.30)}
+</style>
+<style data-embed="styles/layout.css">
+/* styles/layout.css — grid do app + fundo ambient (sem blur, sem reflow) */
+.app{
+  height:100vh; display:flex; flex-direction:column;
+  background-color:var(--bg-dark);
+  /* glows direcionais FIXOS + dot-grid: textura viva, custo zero no scroll */
+  background-image:
+    radial-gradient(900px 520px at 8% -12%, rgba(38,188,95,.085), transparent 60%),
+    radial-gradient(760px 520px at 102% -4%, rgba(0,108,255,.07), transparent 56%),
+    radial-gradient(rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px;
+  background-attachment:fixed;
+}
+.topbar{
+  display:flex; align-items:center; gap:18px; padding:12px 22px;
+  background:rgba(25,23,26,.92);            /* sólido: sem backdrop-filter */
+  border-bottom:1px solid var(--border); z-index:30;
+}
+.main-layout{display:flex; flex:1; min-height:0}
+.sidebar{
+  width:236px; flex-shrink:0; padding:16px 12px;
+  background:rgba(25,23,26,.55); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; gap:4px; overflow-y:auto;
+}
+.content{flex:1; min-width:0; overflow-y:auto; padding:24px 26px 40px}
+.bottombar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 22px; background:var(--panel); border-top:1px solid var(--border);
+  font-size:12px; color:var(--text-muted); z-index:30;
+}
+@media (max-width:860px){ .sidebar{display:none} }
+</style>
+<style data-embed="styles/components.css">
+/* styles/components.css — tudo que é interativo (GPU-only motion) */
+
+/* ── marca ── */
+.brand{display:flex;align-items:center;gap:10px;color:var(--accent)}
+.brand svg{width:26px;height:26px;filter:drop-shadow(0 0 8px rgba(38,188,95,.35))}
+.brand-mark{font-family:var(--font-display);font-size:19px;letter-spacing:.6px;color:var(--text-main)}
+.brand-mark b{color:var(--accent);font-weight:600}
+
+/* ── busca ── */
+.search{flex:1;max-width:620px;position:relative}
+.search-ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text-muted);transition:color var(--t)}
+.search-input{
+  width:100%;padding:11px 46px 11px 44px;border-radius:24px;
+  background:var(--panel-light);border:1px solid var(--border);
+  color:var(--text-main);font-size:14px;outline:none;
+  transition:border-color var(--t),box-shadow var(--t),background var(--t);
+}
+.search-input::placeholder{color:var(--text-muted)}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(38,188,95,.14);background:#26242a}
+.search:focus-within .search-ico{color:var(--accent)}
+.search-kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-family:var(--font-mono);font-size:11px;color:var(--text-muted);border:1px solid var(--border);border-radius:5px;padding:1px 6px;background:var(--panel)}
+
+/* ── botões ícone ── */
+.btn-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:none;background:var(--panel-light);color:var(--text-main);cursor:pointer;transition:var(--t)}
+.btn-icon svg{width:18px;height:18px}
+.btn-icon:hover{background:var(--border);color:var(--accent);transform:translateY(-1px)}
+.topbar-actions{display:flex;gap:8px;margin-left:auto}
+
+/* ── sidebar ── */
+.sidebar-section{margin-bottom:14px}
+.sidebar-label{font-family:var(--font-display);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.6px;color:var(--text-muted);padding:0 12px 8px}
+.nav-item{position:relative;display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;font-size:13.5px;color:var(--text-main);text-decoration:none;transition:background var(--t),color var(--t);overflow:hidden}
+.nav-item::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--accent);transform:scaleY(0);transition:transform var(--t)}
+.nav-item svg{width:19px;height:19px;flex-shrink:0;color:var(--text-muted);transition:color var(--t)}
+.nav-item:hover{background:var(--panel-light)}
+.nav-item:hover svg{color:var(--text-main)}
+.nav-item.active{background:var(--dp-green);color:var(--accent);font-weight:600}
+.nav-item.active::before{transform:scaleY(1)}
+.nav-item.active svg{color:var(--accent)}
+.nav-badge{margin-left:auto;background:var(--accent-dark);color:#fff;font-size:10.5px;padding:1px 8px;border-radius:10px;font-weight:700}
+.sidebar-foot{margin-top:auto;padding:12px;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:7px;border-top:1px solid var(--border)}
+.sf-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+/* ── cabeçalho de conteúdo ── */
+.content-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.content-title{font-family:var(--font-display);font-size:25px;font-weight:600;letter-spacing:.3px}
+.results-count{font-family:var(--font-body);font-size:13px;font-weight:400;color:var(--text-muted);margin-left:8px}
+.header-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.filters{display:flex;gap:7px}
+.filter-chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-main);font-size:12.5px;cursor:pointer;transition:var(--t)}
+.filter-chip:hover{border-color:var(--accent);color:var(--accent)}
+.filter-chip.active{background:var(--accent);border-color:var(--accent);color:var(--bg-dark);font-weight:700}
+
+/* ── view switch (thumb deslizante via transform) ── */
+.view-switch{position:relative;display:flex;background:var(--panel-light);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px}
+.vs-thumb{position:absolute;top:3px;left:3px;width:calc(50% - 3px);height:calc(100% - 6px);background:var(--dp-green);border-radius:6px;transition:transform .24s cubic-bezier(.4,0,.2,1)}
+.view-switch[data-view="list"] .vs-thumb{transform:translateX(100%)}
+.view-btn{position:relative;z-index:1;width:34px;height:28px;display:grid;place-items:center;border:none;background:transparent;color:var(--text-muted);cursor:pointer;transition:color var(--t)}
+.view-btn svg{width:16px;height:16px}
+.view-btn.active{color:var(--accent)}
+
+/* ── empty state ── */
+.empty{text-align:center;padding:64px 20px;animation:fade .4s ease}
+.empty-glyph{font-size:54px;filter:grayscale(.2);animation:float 5s ease-in-out infinite}
+.empty h2{font-family:var(--font-display);font-size:23px;font-weight:600;margin:14px 0 8px;letter-spacing:.3px}
+.empty p{color:var(--text-muted);font-size:14px}
+.suggests{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.suggest{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--panel);color:var(--text-main);font-family:var(--font-mono);font-size:12.5px;cursor:pointer;transition:var(--t)}
+.suggest:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+
+/* ── grade / lista (mesmo markup, dois modos) ── */
+.results[hidden]{display:none}
+.content[data-view="grid"] .results{columns:3;column-gap:16px}
+@media (max-width:1180px){.content[data-view="grid"] .results{columns:2}}
+@media (max-width:680px){.content[data-view="grid"] .results{columns:1}}
+.content[data-view="grid"] .card{break-inside:avoid;margin-bottom:16px;display:block}
+.content[data-view="list"] .results{max-width:840px}
+.content[data-view="list"] .card{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border);border-radius:0}
+.content[data-view="list"] .card:hover{transform:none;background:transparent;box-shadow:none;border-color:var(--accent)}
+
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;cursor:pointer;
+  content-visibility:auto;contain-intrinsic-size:260px;   /* pula paint fora da tela */
+  transition:border-color var(--t),transform var(--t),box-shadow var(--t);
+  animation:cardIn .42s both; animation-delay:calc(var(--i,0) * 32ms);  /* cascata de entrada */
+}
+.card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--glow)}
+.card-thumb{display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:#0f0d0f;aspect-ratio:16/9;font-family:var(--font-display)}
+.content[data-view="list"] .card-thumb{width:96px;height:64px;flex-shrink:0;aspect-ratio:auto;border-radius:var(--radius-sm);font-size:24px}
+.card-body{padding:13px 15px 15px}
+.card-path{font-family:var(--font-mono);font-size:10.5px;color:var(--accent);letter-spacing:.2px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.content[data-view="grid"] .card-path{display:none}
+.card-title{font-size:14.5px;font-weight:700;line-height:1.35;margin-bottom:6px;transition:color var(--t)}
+.content[data-view="list"] .card-title{font-size:17px}
+.card:hover .card-title{color:var(--accent)}
+.card-snippet{font-size:12.5px;color:var(--text-muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.content[data-view="list"] .card-snippet{-webkit-line-clamp:2}
+.card-meta{display:flex;align-items:center;gap:8px;margin-top:11px;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.card-meta .dot{opacity:.5}
+.card-tag{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.tag-green{background:var(--dp-green);color:var(--pastel-green)}
+.tag-blue{background:var(--dp-blue);color:var(--pastel-blue)}
+.tag-orange{background:var(--dp-orange);color:var(--pastel-orange)}
+.tag-pink{background:var(--dp-pink);color:var(--pastel-pink)}
+
+/* thumbs coloridos (vida visual, sem semântica falsa) */
+.th-0{background:linear-gradient(135deg,var(--pastel-green),var(--accent-dark))}
+.th-1{background:linear-gradient(135deg,var(--pastel-blue),var(--dp-blue))}
+.th-2{background:linear-gradient(135deg,var(--pastel-orange),var(--target-dark))}
+.th-3{background:linear-gradient(135deg,var(--pastel-pink),var(--dp-pink))}
+
+/* ── skeleton shimmer (só durante carga) ── */
+.skeleton .card-thumb,.skeleton .sk-line{background:linear-gradient(100deg,#232029 30%,#322e3a 50%,#232029 70%);background-size:220% 100%;animation:shimmer 1.2s infinite}
+.skeleton .sk-line{height:11px;border-radius:5px;margin:7px 0}
+.skeleton .sk-line.w70{width:70%}.skeleton .sk-line.w90{width:90%}.skeleton .sk-line.w50{width:50%}
+
+/* ── leitor (overlay, slide-in via transform) ── */
+.viewer{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end}
+.viewer[hidden]{display:none}
+.viewer-backdrop{position:absolute;inset:0;background:rgba(8,7,9,.74);animation:fade .25s ease}
+.viewer-panel{position:relative;width:min(760px,94vw);height:100%;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.5);animation:slideIn .3s cubic-bezier(.2,.7,.2,1)}
+.viewer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.viewer-head h2{font-family:var(--font-display);font-size:20px;font-weight:600;line-height:1.3;letter-spacing:.2px}
+.viewer-meta{font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);margin-top:6px}
+.viewer-frame{flex:1;width:100%;border:none;background:#16131b}
+
+/* ── toast ── */
+.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(12px);background:var(--dp-orange);color:var(--pastel-orange);border:1px solid var(--target-dark);padding:10px 18px;border-radius:10px;font-size:13px;z-index:80;box-shadow:var(--shadow);opacity:0;transition:opacity var(--t),transform var(--t)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── bottombar ── */
+.bottombar-left{display:flex;align-items:center;gap:12px}
+.status{display:flex;align-items:center;gap:7px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 2.4s infinite}
+.sep{opacity:.4}
+.bottombar-right{display:flex;align-items:center;gap:10px}
+.page-btn{padding:4px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-main);cursor:pointer;font-size:12px;transition:var(--t)}
+.page-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── keyframes (só transform/opacity/background-position) ── */
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(38,188,95,.5)}70%{box-shadow:0 0 0 7px rgba(38,188,95,0)}100%{box-shadow:0 0 0 0 rgba(38,188,95,0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── revelação do painel de resultados ── */
+.results.enter{animation:resultsIn .34s cubic-bezier(.2,.7,.2,1) both}
+@keyframes resultsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ── termo buscado aceso no snippet ──
+   sublinha esmeralda em vez do amarelo clichê; glow fixo sutil,
+   sem pulse por ocorrência (pintar dezenas de marks animados custaria paint). */
+mark.hl{
+  background:rgba(38,188,95,.16);
+  color:var(--pastel-green);
+  border-radius:3px;
+  padding:0 3px;
+  font-weight:700;
+  box-shadow:inset 0 -2px 0 rgba(38,188,95,.6);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- partials/topbar.html -->
+<header class="topbar">
+  <div class="brand" title="Thotharchive — motor de conhecimento soberano">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 6.25v13m0-13C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5c1.75 0 3.33.48 4.5 1.25v13C19.83 18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25"/>
+    </svg>
+    <span class="brand-mark"><b>THOTH</b>archive</span>
+  </div>
+
+  <div class="search">
+    <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input id="search" type="text" class="search-input"
+           placeholder="Buscar no acervo de conhecimento…" autocomplete="off" spellcheck="false">
+    <kbd class="search-kbd">/</kbd>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="btn-icon" id="btn-filters" title="Filtros">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    </button>
+    <button class="btn-icon" id="btn-settings" title="Configurações">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+  <div class="main-layout">
+    <!-- partials/sidebar.html -->
+<aside class="sidebar">
+  <nav class="sidebar-section">
+    <div class="sidebar-label">Navegação</div>
+    <a class="nav-item active" data-nav="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Início
+    </a>
+    <a class="nav-item" data-nav="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Buscar
+    </a>
+    <a class="nav-item" data-nav="fav">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      Favoritos <span class="nav-badge">—</span>
+    </a>
+    <a class="nav-item" data-nav="recent">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      Recentes
+    </a>
+  </nav>
+
+  <nav class="sidebar-section">
+    <div class="sidebar-label">Acervo</div>
+    <a class="nav-item" data-cat="comp">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+      Computação
+    </a>
+    <a class="nav-item" data-cat="chem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>
+      Química
+    </a>
+    <a class="nav-item" data-cat="math">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+      Matemática
+    </a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <span class="sf-dot"></span> motor Hades · Zstd + FTS5
+  </div>
+</aside>
+    <!-- partials/results.html -->
+<main class="content" id="content" data-view="grid">
+  <div class="content-header">
+    <h1 class="content-title" id="results-title">Acervo <span class="results-count" id="results-count"></span></h1>
+    <div class="header-tools">
+      <div class="filters">
+        <button class="filter-chip active" data-filter="all">Todos</button>
+        <button class="filter-chip" data-filter="art">Artigos</button>
+        <button class="filter-chip" data-filter="tbl">Tabelas</button>
+      </div>
+      <div class="view-switch" id="view-switch" data-view="grid" role="group" aria-label="Modo de visualização">
+        <span class="vs-thumb" id="vs-thumb"></span>
+        <button class="view-btn active" data-view="grid" title="Blocos" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button class="view-btn" data-view="list" title="Lista" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <section class="empty" id="empty">
+    <div class="empty-glyph">📖</div>
+    <h2>O acervo está pronto para consulta</h2>
+    <p>Digite um termo na busca ou experimente uma sugestão abaixo.</p>
+    <div class="suggests">
+      <button class="suggest" data-q="oxidation">oxidation</button>
+      <button class="suggest" data-q="algorithm">algorithm</button>
+      <button class="suggest" data-q="python">python</button>
+      <button class="suggest" data-q="metalloid">metalloid</button>
+    </div>
+  </section>
+
+  <div class="results" id="results" hidden></div>
+</main>
+  </div>
+
+  <!-- partials/bottombar.html -->
+<footer class="bottombar">
+  <div class="bottombar-left">
+    <span class="status"><span class="status-dot"></span>Conectado</span>
+    <span id="stat-count">— artigos</span>
+    <span class="sep">·</span>
+    <span id="stat-size">—</span>
+  </div>
+  <div class="bottombar-right">
+    <span id="stat-page">pronto</span>
+    <button class="page-btn" data-page="prev">← Anterior</button>
+    <button class="page-btn" data-page="next">Próxima →</button>
+  </div>
+</footer>
+<!-- partials/article_viewer.html -->
+<div class="viewer" id="viewer" hidden aria-modal="true" role="dialog">
+  <div class="viewer-backdrop" data-close></div>
+  <div class="viewer-panel">
+    <div class="viewer-head">
+      <div class="viewer-headtext">
+        <h2 id="viewer-title">Artigo</h2>
+        <div class="viewer-meta" id="viewer-meta"></div>
+      </div>
+      <button class="btn-icon" id="viewer-close" data-close title="Fechar (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y1="18"/><line x1="6" y1="6" x2="18" y1="18"/></svg>
+      </button>
+    </div>
+    <iframe id="viewer-frame" class="viewer-frame" sandbox="allow-same-origin" title="Leitor"></iframe>
+  </div>
+</div>
+  <div class="toast" id="toast" hidden></div>
+
+</div>
+
+<!-- ordem importa: ponte → UI → busca → bootstrap -->
+<script data-embed="scripts/hermes.js">
+/* scripts/hermes.js — ponte pura JS <-> Python (camada 1)
+ * Se o canal nativo (__dx_send__) existir, fala com o Python.
+ * Senão (preview no browser), delega a window.__mock_handler__ com
+ * latência simulada, só para o skeleton shimmer respirar.
+ * O código de busca é idêntico nos dois modos: sempre `await dx_send(...)`. */
+(function () {
+  const pending = {};
+  let counter = 0;
+
+  // chamado pelo Python via eval_js: window.__dx_receive__(json)
+  window.__dx_receive__ = function (jsonStr) {
+    let r;
+    try { r = JSON.parse(jsonStr); }
+    catch (e) { console.error("[hermes] parse:", e); return; }
+    const cb = pending[r.id];
+    if (!cb) return;
+    delete pending[r.id];
+    r.status === "success" ? cb.resolve(r.payload) : cb.reject(r.payload || {});
+  };
+
+  window.dx_send = function (action, payload) {
+    return new Promise(function (resolve, reject) {
+      if (typeof window.__dx_send__ === "function") {
+        const id = "r" + (++counter);
+        pending[id] = { resolve: resolve, reject: reject };
+        window.__dx_send__(JSON.stringify({ id: id, action: action, payload: payload || {} }));
+      } else if (typeof window.__mock_handler__ === "function") {
+        // modo offline/preview
+        setTimeout(function () {
+          try { resolve(window.__mock_handler__(action, payload || {})); }
+          catch (e) { reject({ error: String(e) }); }
+        }, 220);
+      } else {
+        reject({ error: "no bridge and no mock" });
+      }
+    });
+  };
+})();
+</script>
+<script data-embed="scripts/ui.js">
+/* scripts/ui.js — render, toggle de view, leitor, stats, mock (camada 2) */
+window.ThothUI = (function () {
+  const $ = function (s, r) { return (r || document).querySelector(s); };
+  const el = {};
+
+  // ── helpers ──────────────────────────────────────────────────────────
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function kb(n) { return n ? (n / 1024).toFixed(1) + " KB" : "—"; }
+  function hash(s) { let h = 0; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+
+  const EMOJI = [
+    [/oxid|chem|acid|element|atom|mol|reaction|compound|oxide/i, "⚗️"],
+    [/algorithm|complex|comput|program|python|software|network|data|crypt/i, "💻"],
+    [/theorem|function|number|equation|matrix|calculus|geometr|algebra|ackermann/i, "📐"],
+  ];
+  function thumbFor(title, id) {
+    let glyph = "📄";
+    for (const e of EMOJI) if (e[0].test(title)) { glyph = e[1]; break; }
+    return { glyph: glyph, cls: "th-" + (Math.abs(hash(id)) % 4) };
+  }
+
+  // Realça o termo buscado dentro de um texto JÁ seguro.
+  // esc(text) e esc(q) usam o mesmo mapeamento, logo esc(q) é substring
+  // literal de esc(text) sempre que q ocorre em text → replace é exato.
+  // O <mark> é concatenado DEPOIS do escape, então nunca é neutralizado.
+  function highlight(text, q) {
+    var safe = esc(text == null ? "" : text);
+    q = (q || "").trim();
+    if (!q) return safe;
+    var qHtml = esc(q);
+    var re = qHtml.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");   // escapa p/ regex
+    if (!re) return safe;
+    try {
+      return safe.replace(new RegExp(re, "gi"), function (m) {
+        return '<mark class="hl">' + m + "</mark>";
+      });
+    } catch (e) { return safe; }
+  }
+
+  // ── dataset mock (só usado quando não há bridge Python) ──────────────
+  const MOCK = [
+    { id: 8335, title: "Oxide", path: "off_65999412_8335", raw_size: 27955, tag: ["Química", "orange"], snippet: "…e other element in its chemical formula. “Oxide” itself is the dianion of oxygen, an O2− ion with oxygen in the oxidation state of −2. Most of the Earth's crust consists of oxides…" },
+    { id: 4741, title: "Suboxide", path: "off_38370035_4741", raw_size: 16384, tag: ["Química", "orange"], snippet: "Suboxides are a class of oxides wherein the electropositive element is in excess relative to the “normal” oxides. When the oxidation state of the element is low…" },
+    { id: 4189, title: "Iron oxide", path: "off_34004494_4189", raw_size: 25600, tag: ["Química", "orange"], snippet: "Iron oxides are chemical compounds composed of iron and oxygen. Several iron oxides are recognized, often with non-stoichiometric compositions…" },
+    { id: 4346, title: "Cobalt oxide nanoparticle", path: "off_35286364_4346", raw_size: 26521, tag: ["Química", "pink"], snippet: "Cobalt oxide nanoparticles are particles of cobalt oxide with a diameter below 100 nm. They have a high surface area to volume ratio and are used in catalysis…" },
+    { id: 5308, title: "Liquid carbon dioxide", path: "off_42627840_5308", raw_size: 20070, tag: ["Química", "blue"], snippet: "Liquid carbon dioxide refers to the liquid state of carbon dioxide, which exists at temperatures and pressures above its triple point but below its critical point…" },
+    { id: 254, title: "Metalloid", path: "off_108492114_254", raw_size: 89400, tag: ["Química", "pink"], snippet: "A metalloid is a type of chemical element which has properties in between, or that are a mixture of, those of metals and nonmetals…" },
+    { id: 778, title: "Ackermann function", path: "off_7780001_778", raw_size: 8900, tag: ["Matemática", "blue"], snippet: "The Ackermann function is one of the simplest and earliest-discovered examples of a total computable function that is not primitive recursive…" },
+    { id: 4471, title: "Computational complexity", path: "off_44710000_4471", raw_size: 43110, tag: ["Computação", "green"], snippet: "Computational complexity theory focuses on classifying computational problems according to their inherent difficulty, relating them to resource usage such as time and space…" },
+    { id: 961, title: "Fake news website", path: "off_9610000_961", raw_size: 56200, tag: ["Geral", "green"], snippet: "Fake news websites, also known as hoax news sites, are websites that intentionally publish fake news — hoaxes, propaganda, and disinformation presented as real news…" },
+  ];
+  function mockBody(r) {
+    return "<h1>" + esc(r.title) + "</h1>" +
+      "<p><b>" + esc(r.title) + "</b> — " + esc(r.snippet) + "</p>" +
+      "<p>Este é um corpo de leitura de demonstração, renderizado dentro de um " +
+      "<code>iframe sandbox</code> para isolar o CSS do artigo do CSS do aplicativo. " +
+      "Quando conectado ao motor Hades, este espaço exibe o HTML descomprimido do ZIM.</p>" +
+      "<h2>Propriedades</h2>" +
+      "<table><tr><th>REF</th><td>" + r.id + "</td></tr>" +
+      "<tr><th>Caminho</th><td><code>" + esc(r.path) + "</code></td></tr>" +
+      "<tr><th>Tamanho</th><td>" + kb(r.raw_size) + "</td></tr></table>" +
+      "<blockquote>O conhecimento offline é soberano: nenhuma chamada de rede, nenhum rastreador.</blockquote>";
+  }
+  // espelho compacto de article.css para o modo offline (a versão real vem do handler)
+  const READER_CSS = "body{margin:0;background:#16131b}.reader{max-width:720px;margin:0 auto;padding:30px 34px 80px;font-family:'Segoe UI',sans-serif;color:#d6dce6;font-size:15.5px;line-height:1.72}.reader h1,.reader h2{font-family:'Bahnschrift','Segoe UI Semibold',sans-serif;color:#eef2f7}.reader h1{border-bottom:1px solid #34303b;padding-bottom:.3em}.reader a{color:#5fd08a}.reader code{background:#232029;color:#E38D53;padding:.1em .4em;border-radius:4px}.reader table{border-collapse:collapse}.reader th,.reader td{border:1px solid #34303b;padding:6px 10px}.reader th{background:#232029}.reader blockquote{border-left:3px solid #26bc5f;margin:.8em 0;padding:.2em 1em;color:#aeb6c2}";
+  function readerDoc(bodyHtml) {
+    return "<!doctype html><html><head><meta charset='utf-8'><style>" + READER_CSS + "</style></head><body><div class='reader'>" + bodyHtml + "</div></body></html>";
+  }
+
+  function installMock() {
+    window.__mock_handler__ = function (action, p) {
+      if (action === "stats") return { count: 23055, raw_mb: 177.5 };
+      if (action === "get_article") {
+        const r = MOCK.filter(function (x) { return x.id === Number(p.id); })[0] || MOCK[0];
+        return { id: r.id, title: r.title, path: r.path, raw_size: r.raw_size, html: readerDoc(mockBody(r)) };
+      }
+      // search
+      const q = (p.query || "").toLowerCase();
+      const list = q ? MOCK.filter(function (r) {
+        return (r.title + " " + r.snippet).toLowerCase().indexOf(q) >= 0;
+      }) : MOCK;
+      return { results: list.length ? list : MOCK, notice: "modo preview (sem backend)" };
+    };
+  }
+
+  // ── render ───────────────────────────────────────────────────────────
+  function cardHtml(r, i, q) {
+    var t = thumbFor(r.title, r.id);
+    var tag = r.tag || ["Acervo", "green"];
+    return '<article class="card" data-id="' + esc(r.id) + '" style="--i:' + i + '">' +
+      '<div class="card-thumb ' + t.cls + '">' + t.glyph + '</div>' +
+      '<div class="card-body">' +
+        '<div class="card-path">REF ' + esc(r.id) + ' · ' + esc(r.path) + '</div>' +
+        '<h3 class="card-title">' + esc(r.title) + '</h3>' +
+        '<p class="card-snippet">' + highlight(r.snippet, q) + '</p>' +
+        '<div class="card-meta"><span class="card-tag tag-' + tag[1] + '">' + esc(tag[0]) + '</span>' +
+          '<span>' + kb(r.raw_size) + '</span><span class="dot">·</span><span>REF ' + esc(r.id) + '</span></div>' +
+      '</div></article>';
+  }
+  function renderResults(list, q) {
+    el.empty.hidden = true; el.results.hidden = false;
+    if (!list || !list.length) {
+      el.results.innerHTML = '<div class="empty"><div class="empty-glyph">🔍</div>' +
+        '<h2>Nenhum resultado</h2><p>Tente outro termo ou verifique a ortografia.</p></div>';
+      _reveal(); return;
+    }
+    el.results.innerHTML = list.map(function (r, i) { return cardHtml(r, i, q); }).join("");
+    _reveal();
+  }
+
+  // re-dispara o fade do painel a cada busca (reveal perceptível)
+  function _reveal() {
+    el.results.classList.remove("enter");
+    void el.results.offsetWidth;          // força reflow p/ reiniciar a animação
+    el.results.classList.add("enter");
+  }
+
+  function showSkeleton(n) {
+    n = n || 9;
+    el.empty.hidden = true; el.results.hidden = false;
+    let h = "";
+    for (let i = 0; i < n; i++)
+      h += '<div class="card skeleton" style="--i:' + i + '"><div class="card-thumb"></div>' +
+           '<div class="card-body"><div class="sk-line w70"></div><div class="sk-line w90"></div><div class="sk-line w50"></div></div></div>';
+    el.results.innerHTML = h; _reveal();
+  }
+  function showEmpty() { el.empty.hidden = false; el.results.hidden = true; el.results.innerHTML = ""; }
+  function setTitle(text, count) {
+    el.title.firstChild.textContent = text + " ";
+    el.count.textContent = count || "";
+  }
+
+  // ── view switch (sem re-render) ──────────────────────────────────────
+  function setView(mode) {
+    el.content.dataset.view = mode;
+    el.switch.dataset.view = mode;
+    document.querySelectorAll(".view-btn").forEach(function (b) {
+      const on = b.dataset.view === mode;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on);
+    });
+    try { localStorage.setItem("thoth_view", mode); } catch (e) {}
+  }
+
+  // ── leitor ───────────────────────────────────────────────────────────
+  function openArticle(id, cardNode) {
+    el.vTitle.textContent = cardNode ? cardNode.querySelector(".card-title").textContent : "Carregando…";
+    el.vMeta.textContent = "REF " + id + " · descomprimindo Zstd…";
+    el.viewer.hidden = false;
+    dx_send("get_article", { id: Number(id) }).then(function (p) {
+      el.vTitle.textContent = p.title || ("REF " + id);
+      el.vMeta.textContent = "REF " + id + " · " + kb(p.raw_size) + " · " + (p.path || "");
+      // handler real manda doc completo; mock também. Se vier só corpo, embrulha.
+      el.frame.srcdoc = /^\s*<(?:!|html|head)/i.test(p.html || "") ? p.html : readerDoc(p.html || "");
+    }).catch(function () { el.frame.srcdoc = readerDoc("<p>Erro ao carregar o artigo.</p>"); });
+  }
+  function closeArticle() { el.viewer.hidden = true; el.frame.srcdoc = ""; }
+
+  // ── stats / toast ────────────────────────────────────────────────────
+  function updateStats(s) {
+    if (!s) return;
+    $("#stat-count").textContent = (s.count || 0).toLocaleString("pt-BR") + " artigos";
+    $("#stat-size").textContent = s.raw_mb ? s.raw_mb.toFixed(1) + " MB (raw)" : "—";
+  }
+  let toastT;
+  function showToast(msg) {
+    el.toast.textContent = msg; el.toast.hidden = false;
+    requestAnimationFrame(function () { el.toast.classList.add("show"); });
+    clearTimeout(toastT);
+    toastT = setTimeout(function () {
+      el.toast.classList.remove("show");
+      setTimeout(function () { el.toast.hidden = true; }, 200);
+    }, 3200);
+  }
+
+  // ── init ─────────────────────────────────────────────────────────────
+  function init() {
+    el.content = $("#content"); el.results = $("#results"); el.empty = $("#empty");
+    el.title = $("#results-title"); el.count = $("#results-count");
+    el.switch = $("#view-switch"); el.viewer = $("#viewer"); el.frame = $("#viewer-frame");
+    el.vTitle = $("#viewer-title"); el.vMeta = $("#viewer-meta"); el.toast = $("#toast");
+
+    // sem canal nativo → instala o mock para o preview funcionar sozinho
+    if (typeof window.__dx_send__ !== "function") installMock();
+
+    $("#view-switch").addEventListener("click", function (e) {
+      const b = e.target.closest(".view-btn"); if (b) setView(b.dataset.view);
+    });
+    document.querySelectorAll(".filter-chip").forEach(function (c) {
+      c.addEventListener("click", function () {
+        document.querySelectorAll(".filter-chip").forEach(function (x) { x.classList.remove("active"); });
+        c.classList.add("active");
+      });
+    });
+    document.querySelectorAll(".nav-item[data-nav]").forEach(function (n) {
+      n.addEventListener("click", function () {
+        document.querySelectorAll(".nav-item[data-nav]").forEach(function (x) { x.classList.remove("active"); });
+        n.classList.add("active");
+        if (n.dataset.nav === "search") $("#search").focus();
+        if (n.dataset.nav === "home") { $("#search").value = ""; showEmpty(); setTitle("Acervo", ""); }
+      });
+    });
+    document.querySelectorAll(".suggest").forEach(function (s) {
+      s.addEventListener("click", function () { $("#search").value = s.dataset.q; ThothSearch.run(s.dataset.q); });
+    });
+    // delegação: um listener para todos os cards
+    el.results.addEventListener("click", function (e) {
+      const c = e.target.closest(".card"); if (c) openArticle(c.dataset.id, c);
+    });
+    el.viewer.addEventListener("click", function (e) { if (e.target.hasAttribute("data-close")) closeArticle(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !el.viewer.hidden) closeArticle();
+      if (e.key === "/" && document.activeElement !== $("#search")) { e.preventDefault(); $("#search").focus(); }
+    });
+
+    let saved = "grid";
+    try { saved = localStorage.getItem("thoth_view") || "grid"; } catch (e) {}
+    setView(saved);
+    showEmpty();
+    dx_send("stats").then(updateStats).catch(function () {});
+  }
+
+  return {
+    init: init, setView: setView, renderResults: renderResults, showSkeleton: showSkeleton,
+    showEmpty: showEmpty, setTitle: setTitle, openArticle: openArticle, closeArticle: closeArticle,
+    updateStats: updateStats, showToast: showToast,
+  };
+})();
+</script>
+<script data-embed="scripts/search.js">
+/* scripts/search.js — debounce + chamada de busca + bootstrap (camada 3) */
+window.ThothSearch = (function () {
+  let timer;
+  function init() {
+    const input = document.getElementById("search");
+    input.addEventListener("input", function () {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      timer = setTimeout(function () { run(q); }, 250);   // 1 busca por pausa, não por tecla
+    });
+  }
+  function run(q) {
+    if (!q) { ThothUI.showEmpty(); ThothUI.setTitle("Acervo", ""); return; }
+    ThothUI.setTitle("Buscando", "…");
+    ThothUI.showSkeleton();
+    dx_send("search", { query: q, limit: 48 }).then(function (p) {
+      if (p.notice) ThothUI.showToast(p.notice);
+      ThothUI.renderResults(p.results, q);
+      const n = (p.results || []).length;
+      ThothUI.setTitle('Resultados para “' + q + '”', n ? "· " + n : "");
+      document.getElementById("stat-page").textContent = n + " resultado(s)";
+    }).catch(function () { ThothUI.renderResults([]); ThothUI.showToast("Falha na busca."); });
+  }
+  return { init: init, run: run };
+})();
+</script>
+<script>
+  ThothUI.init();
+  ThothSearch.init();
+</script>
+</body>
+</html>

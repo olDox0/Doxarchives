@@ -1,0 +1,98 @@
+/* styles/article.css — tema de leitura (roda DENTRO do iframe sandbox) */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:#16131b}
+.reader{
+  max-width:720px;margin:0 auto;padding:30px 34px 80px;
+  font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  color:#d6dce6;font-size:15.5px;line-height:1.72;
+}
+.reader h1,.reader h2,.reader h3{font-family:'Bahnschrift','Segoe UI Semibold',sans-serif;color:#eef2f7;line-height:1.25;margin:1.5em 0 .5em;letter-spacing:.3px}
+.reader h1{font-size:1.9em;border-bottom:1px solid #34303b;padding-bottom:.3em}
+.reader h2{font-size:1.4em}.reader h3{font-size:1.15em}
+.reader p{margin:.7em 0}
+.reader a{color:#5fd08a;text-decoration:none;border-bottom:1px solid rgba(95,208,138,.3)}
+.reader a:hover{color:#86e3a8;border-bottom-color:#86e3a8}
+.reader ul,.reader ol{margin:.6em 0 .6em 1.4em}
+.reader li{margin:.25em 0}
+.reader code,.reader pre{font-family:'Cascadia Code','Consolas',monospace}
+.reader code{background:#232029;padding:.1em .4em;border-radius:4px;font-size:.9em;color:#E38D53}
+.reader pre{background:#100e12;border:1px solid #2c2833;border-radius:8px;padding:12px 14px;overflow:auto}
+.reader pre.raw{
+  white-space:pre-wrap; word-wrap:break-word;
+  font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  font-size:15.5px; line-height:1.72; color:#d6dce6;
+  background:transparent; border:none; padding:0; margin:0;
+}
+
+.reader blockquote{border-left:3px solid #26bc5f;margin:.8em 0;padding:.2em 1em;color:#aeb6c2;background:rgba(38,188,95,.05)}
+/* tabelas / infobox / navbox da Wikipedia: best-effort no tema escuro */
+.reader table{border-collapse:collapse;margin:1em 0;width:auto;font-size:.92em}
+.reader th,.reader td{border:1px solid #34303b;padding:6px 10px;text-align:left;vertical-align:top}
+.reader th{background:#232029;color:#eef2f7}
+.reader .infobox,.reader .navbox,.reader .toc{background:#1d1a22!important;color:#d6dce6!important;border:1px solid #34303b!important;border-radius:8px}
+.reader .infobox th,.reader .infobox td{border-color:#34303b!important}
+.reader img{max-width:100%;height:auto;border-radius:6px}
+.reader sup.reference a{color:#7c7884;border:none}
+.reader.raw-flow p{text-align:justify;margin:.5em 0;line-height:1.78}
+
+/* Highlighting de busca (termo digitado) */
+.reader mark {
+    background: rgba(255, 235, 59, 0.3);
+    color: inherit;
+    padding: 1px 3px;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+/* Highlighting de palavras-chave (top-8 do artigo) */
+.reader .kw {
+    background: rgba(38, 188, 95, 0.15);
+    color: var(--accent);
+    padding: 1px 3px;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+/* Headings */
+.reader h2 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    margin: 24px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+    color: var(--text-main);
+}
+
+/* Listas */
+.reader ul {
+    margin: 12px 0;
+    padding-left: 24px;
+}
+
+.reader li {
+    margin: 6px 0;
+    line-height: 1.6;
+}
+
+/* Parágrafos */
+.reader p {
+    margin: 12px 0;
+    line-height: 1.7;
+}
+
+/* Modo Raw: parágrafos longos justificados */
+.reader.raw-flow p {
+    text-align: justify;
+    margin: 8px 0;
+    line-height: 1.78;
+}
+
+.reader .formula{
+  font-family:'Cascadia Code','Consolas',monospace;
+  color:#86e3a8; background:rgba(38,188,95,.08);
+  padding:1px 6px; border-radius:5px;
+}
+
+.reader .formula-block{display:block;text-align:center;margin:1em 0;}

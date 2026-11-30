@@ -1,0 +1,40 @@
+/* styles/tokens.css — paleta Doxoade + tipografia local + scrollbar */
+:root{
+  /* fundo escuro (Piano Black / Mortar / Blue-Magenta) */
+  --bg-dark:#0f0d0f; --panel:#19171a; --panel-light:#2f2e30; --border:#4c4552;
+  /* texto */
+  --text-main:#d2dce6; --text-soft:#c4d0ae; --text-muted:#7c7884;
+  /* destaque frio */
+  --accent:#26bc5f; --accent-dark:#197b3f;
+  /* destaque quente */
+  --target:#ff6700; --target-dark:#e05a00; --warn:#e8aa00; --magenta:#c81576;
+  /* secundária fria */
+  --blue:#006cff;
+  /* pastéis (fluxo grama) */
+  --pastel-orange:#E38D53; --pastel-pink:#CE699E; --pastel-blue:#4D91E8; --pastel-green:#57B87C;
+  --dp-orange:#5a3821; --dp-pink:#52293f; --dp-blue:#1e395c; --dp-green:#224931;
+  /* terminal */
+  --term-bg:#0a331a;
+
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 8px 30px rgba(0,0,0,.45);
+  --glow:0 0 0 1px rgba(38,188,95,.35), 0 10px 30px rgba(38,188,95,.10);
+  --t:180ms cubic-bezier(.4,0,.2,1);
+
+  /* três vozes LOCAIS: display condensada / corpo variável / mono de engenharia */
+  --font-display:'Bahnschrift','Segoe UI Variable Display','DIN Alternate',system-ui,sans-serif;
+  --font-body:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-mono:'Cascadia Code','Cascadia Mono','Consolas',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:var(--font-body); color:var(--text-main);
+  background:var(--bg-dark); overflow:hidden;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px;border:2px solid var(--bg-dark)}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+::selection{background:rgba(38,188,95,.30)}

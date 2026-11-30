@@ -1,0 +1,108 @@
+# ==========================================
+# .gitignore - Silo Soberano: THOTHARCHIVE
+# Forjado pelo Nexus Project Genesis v2.2
+# ==========================================
+
+# ====== Python (Cache & Venv) ======
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# ====== C/C++ (Metalcraft & Native) ======
+*.o
+*.obj
+*.exe
+*.dll
+*.dylib
+*.lib
+*.out
+*.app
+bin/
+obj/
+*.gch
+*.pch
+*.nm
+*.map
+
+# ====== Doxoade Local & Cache ======
+.doxoade/
+.doxoade_cache/
+.dox_agent_workspace/
+.dox_lab/
+
+# ====== Persistência (Hades) ======
+# Ignora bancos de dados locais para evitar conflitos de caminhos absolutos
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+# Exceção: Se houver um diretório de acervo compartilhado
+!data/acervo/
+!data/acervo/bricks/
+!data/acervo/bricks/*.py
+
+# ====== Logs e Dossiês Sensíveis ======
+*.log
+*.trace
+*.dump
+*.bak
+*.bkp
+*.old
+*.tmp
+*.temp
+chief_dossier*.json
+chief_dossier*.xml
+doxoade_report.json
+graph.html
+credentials.json
+token.json
+config.json
+.env
+
+# ====== IDEs e Editores ======
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.nppBackup/
+*.sublime-project
+*.sublime-workspace
+
+# ====== Sistema Operacional ======
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ====== Testes e Quarentena ======
+pytest_temp_dir/
+regression_tests/canon/
+recovery_zone/
+htmlcov/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+
+# ====== Thotharchive / Thotha ======
+"data/"
+
+# ====== Exceções (Auto-fixed pelo Doxoade) ======
+!requirements.txt
+!PipelineHelp.txt
+!*.dox

@@ -1,0 +1,112 @@
+[project]
+name = "thotharchive"
+version = "1.0.0"
+description = "Motor de Conhecimento Soberano — Pipeline SAP/Strap"
+requires-python = ">=3.10"
+dependencies = [
+    "click>=8.0",
+    "zstandard>=0.20",
+    "psutil>=5.9",
+    "toml>=0.10",
+]
+
+[project.scripts]
+thotharch = "thoth_cli:cli"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["thoth_cli"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "utils*", "thirdparty*"]
+
+[tool.doxoade]
+source_dir = "."
+shadow_runtime = true
+shadow_targets = ["doxoade"]
+soteria_active = true
+vulcan_turbo = true
+shadow_vacuum_check = ["scan", "find", "resolve", "parse"]
+#keep = [ "coverage", "jsondiff", "pytest", "pyyaml", "radon", "setuptools"]
+
+ignore = [
+    # ___ PASTAS _________
+    "*./experiments/",
+    "*/.doxoade/",
+    "*/__pycache__/",
+    ".doxoade/",
+    ".doxoade_cache/",
+    ".git/",
+    ".pytest_cache/",
+    "__pycache__/",
+    "build/",
+    "build_soteria_test/",
+    "Canone_Test/",
+    "commands_test/",
+    "dist/",
+    "dox_lab/",
+    "doxoade.egg-info/",
+    "doxoade/diagnostic/",
+    "doxoade/tools/benzaiten_gui/native/include/webview/",
+    "doxoade/tools/benzaiten_gui/native/include/webview2/",
+    "nppBackup/",
+    "pytest_temp_dir/",
+    "recovery_zone/",
+    "regression_tests/",
+    "tests/",
+    "tmp/",
+    "venv/",
+    "Vers/",
+    "w64devkit/",
+    # ___ PROJETO  _________
+    "data/",
+    # === EXTENSÕES DE BUILD/SCRIPT ===
+    "*.specpython",
+    "*.bat",
+    "*.sh",
+    "*.xml",
+    "*.pyd",
+    "*.txt",
+    "*.json",
+    "*.jsonl",
+    "*.xml",
+    # === EXTENSÕES BINÁRIAS/NATIVAS ===
+    "*.hh",
+    "*.dll",
+    "*.exe",
+    # === EXTENSÕES DE BACKUP/LIXO ===
+    "*.bkp",
+    "*.old",
+    "*.bak",
+    "*.tmp",
+    "*.temp",
+    "*.log",
+    "*.cache",
+    "*.nxa",
+    "*.jsonl",
+    "*.conf",
+    "*.ini",
+    "*.whitelist_backup",
+    "*.hbc5_backup",
+    "*.final_backup",
+    # ___ DATABASE _________
+    "data/",
+    "*.db-journal",
+    "*.sqlite",
+    "*.sqlite3",
+    "*.sqlite-shm",
+    "*.sqlite-wal",
+    "*.sqlite-journal",
+    "*.db",
+    "*.db-shm",
+    "*.db-wal",
+    # ___ RELATÓRIOS _________
+    "chief_dossier_*.xml",
+    "*_dossier_*.xml",
+]
+
+exclude_categories = ["STYLE", "DOCS"]

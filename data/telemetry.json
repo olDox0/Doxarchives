@@ -1,0 +1,14 @@
+{
+  "start_time": "2026-08-05T20:37:22.349816",
+  "articles_extracted": 0,
+  "articles_processed": 23805,
+  "articles_indexed": 23805,
+  "peak_ram_mb": 346.359375,
+  "avg_cpu_percent": 0.18506493506493507,
+  "batches_completed": 0,
+  "errors": [],
+  "warnings": [],
+  "elapsed_seconds": 799.0453836917877,
+  "articles_per_second": 29.79179967227268,
+  "end_time": "2026-08-05T20:50:41.393045"
+}

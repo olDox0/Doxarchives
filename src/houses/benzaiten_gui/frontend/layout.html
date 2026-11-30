@@ -1,0 +1,37 @@
+<!-- frontend/layout.html — esqueleto-mestre -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thotharchive</title>
+<!-- @css styles/tokens.css -->
+<!-- @css styles/layout.css -->
+<!-- @css styles/components.css -->
+</head>
+<body>
+<div class="app">
+
+  <!-- @include partials/topbar.html -->
+
+  <div class="main-layout">
+    <!-- @include partials/sidebar.html -->
+    <!-- @include partials/results.html -->
+  </div>
+
+  <!-- @include partials/bottombar.html -->
+  <!-- @include partials/article_viewer.html -->
+  <div class="toast" id="toast" hidden></div>
+
+</div>
+
+<!-- ordem importa: ponte → UI → busca → bootstrap -->
+<!-- @js scripts/hermes.js -->
+<!-- @js scripts/ui.js -->
+<!-- @js scripts/search.js -->
+<script>
+  ThothUI.init();
+  ThothSearch.init();
+</script>
+</body>
+</html>

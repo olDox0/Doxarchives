@@ -1,0 +1,20 @@
+<!-- partials/article_viewer.html -->
+<div class="viewer" id="viewer" hidden aria-modal="true" role="dialog">
+  <div class="viewer-backdrop" data-close></div>
+  <div class="viewer-panel">
+    <div class="viewer-head">
+      <div class="viewer-headtext">
+        <h2 id="viewer-title">Artigo</h2>
+        <div class="viewer-meta" id="viewer-meta"></div>
+      </div>
+      <div class="viewer-actions">
+        <button class="viewer-mode-btn active" id="btn-mode-clean" title="Modo limpo (processado)">Limpo</button>
+        <button class="viewer-mode-btn" id="btn-mode-raw" title="Modo RAW (texto original completo)">RAW</button>
+        <button class="btn-icon" id="viewer-close" data-close title="Fechar (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <iframe id="viewer-frame" class="viewer-frame" sandbox="allow-same-origin" title="Leitor"></iframe>
+  </div>
+</div>
