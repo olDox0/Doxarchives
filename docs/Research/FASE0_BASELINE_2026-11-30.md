@@ -176,3 +176,99 @@ A Fase 0 permanece aberta até:
 - relatório atualizado com evidências de execução e falhas reproduzíveis.
 
 Nenhuma correção funcional deve ser iniciada antes dessa revisão.
+
+
+## 10. Complemento de evidências — coleta local de 30/11/2026
+
+### 10.1 Telemetria da execução de 50.000 artigos
+
+O mantenedor comparou o conteúdo versionado de `data/telemetry.json` com a execução local de 30/11/2026:
+
+| Métrica | Registro anterior (05/08) | Execução atual (30/11) |
+|---|---:|---:|
+| Artigos extraídos | 0 | 0 |
+| Artigos processados | 23.805 | 50.000 |
+| Artigos indexados | 23.805 | 50.000 |
+| Tempo | 799,05 s | 113,17 s |
+| Throughput | 29,79 art/s | 441,81 art/s |
+| Pico RAM | 346,36 MB | 121,21 MB |
+| CPU médio registrado | 0,185% | 0,991% |
+| Batches concluídos | 0 | 0 |
+| Erros | 0 | 0 |
+
+A execução de 30/11 representa aproximadamente 14,83 vezes o throughput registrado em 05/08 e 65% menos pico de RAM. Isso é comparação observacional entre execuções, não benchmark controlado; hardware, código e condições podem diferir.
+
+Inspeção de `telemetry_collector.py` e `strap_pipeline.py` esclareceu os contadores:
+- No fallback do extrator nativo, `self.stats['extracted']` é incrementado, mas não há chamada correspondente a `self.telemetry.update_stats(extracted=1)`. O contador da telemetria fica zerado nesse caminho.
+- O coletor incrementa `batches_completed` somente quando recebe `batch=True`. O pipeline não envia esse argumento. O indexador mantém outro contador interno, `_telemetry['batches']`, que não é conectado ao coletor geral.
+
+**Classificação:** causa dos dois contadores zerados identificada por inspeção estática. Correção de instrumentação fica fora da Fase 0.
+
+### 10.2 Heartbeats Typhon
+
+O diff local adicionou sete eventos em 30/11/2026:
+- três ações `SEARCH`;
+- quatro ações `GET_ARTICLE`.
+
+As consultas registradas incluem `Missão diplomática`, `brasil` e `Série da Fundação`, com resultados reportados de 15, 23 e 20, respectivamente. Os quatro eventos de abertura de artigo foram registrados sem erro visível no JSON.
+
+Esses heartbeats demonstram que houve chamadas registradas; não medem latência, qualidade, conteúdo integral nem correção semântica.
+
+### 10.3 Artefatos locais não rastreados
+
+O mantenedor confirmou os seguintes arquivos locais:
+- `data/zim/wikipedia_pt_top_mini_2026-10.zim`: 152.962.448 bytes;
+- `data/dicts/wikipedia_pt_top_mini_2026-10.zdict`: 450.560 bytes;
+- `data/dicts/wikipedia_en_chemistry_maxi_2026-07.zdict`: 450.560 bytes;
+- `data/dicts/wikipedia_pt_computer_maxi_2026-01.zdict`: 112.640 bytes.
+
+Não adicionar ZIMs nem dicionários gerados ao Git como parte da manutenção do código. Preservar esses artefatos locais.
+
+### 10.4 Inconsistência de seleção de dicionários
+
+A inspeção estática local/remota encontrou políticas diferentes:
+- `thoth_cli.py:index`: ordena candidatos em `data/*.zdict` e depois `data/dicts/*.zdict`; um dicionário na raiz tem precedência sobre os dicionários específicos em `dicts/`.
+- `NexusSearcher`: procura primeiro no diretório pai do DB; só procura em `dicts/` se não houver candidatos na raiz.
+- `ThothWindow`: o carregamento de contexto de descompressão procura candidatos em `data/*.zdict`.
+- comando `integrity`: procura primeiro em `data/dicts/*.zdict`.
+- `HadesIndexerV8`: usa exatamente o `dict_path` recebido; se ausente/inexistente, usa Zstandard sem dicionário.
+
+O mantenedor já havia observado que a indexação carregou `data/thoth_dictionary.zdict`, enquanto o dicionário treinado específico do corpus está em `data/dicts/wikipedia_pt_top_mini_2026-10.zdict`.
+
+**Risco:** indexação, busca, GUI e auditoria podem escolher dicionários distintos. O banco não deve depender de descoberta ambígua por glob. A solução deve associar metadados do dicionário ao banco (pelo menos hash SHA-256, tamanho e identificador/caminho lógico) e exigir correspondência na descompressão.
+
+### 10.5 PatternStore
+
+`data/thoth_patterns.ptst` passou de 49.186 para 77.065 bytes. `thoth_cli.py:discover-patterns` grava nesse caminho por padrão, e `HadesIndexerV8.load_pattern_store()` carrega `thoth_patterns.ptst` ao lado do banco por padrão.
+
+A alteração é compatível com uma execução de descoberta de padrões; não há evidência de corrupção. Preservar o arquivo e validar seu conteúdo por teste específico antes de qualquer regeneração.
+
+### 10.6 Estado Git e integridade do diff
+
+Estado local informado:
+- branch `amaranth`, atrás de `origin/amaranth` por dois commits;
+- modificados: `data/logs/typhon_heartbeats.jsonl`, `data/telemetry.json`, `data/thoth_patterns.ptst`;
+- não rastreados: ZIM e dicionário específico listados acima;
+- `git diff --check`: sem saída/sem problemas de whitespace;
+- `git diff --numstat`: sete linhas adicionadas ao heartbeat, oito inserções e oito remoções na telemetria, alteração binária no PatternStore.
+
+Não executar `pull`, `stash`, `clean`, `reset` ou operações de descarte antes de preservar/classificar esses dados. Os dois commits remotos conhecidos são documentação; sincronização deve ser feita com fast-forward e após confirmação de que nenhum arquivo local será sobrescrito.
+
+## 11. Estado revisado da Fase 0
+
+Evidências adicionais reduziram as incertezas de telemetria e dicionários. A Fase 0, contudo, **continua parcial**: ainda faltam classificar os scripts de teste, completar casos de borda da CLI/GUI e reproduzir em cópia isolada o comportamento de reindexação incremental FTS5.
+
+Não iniciar alteração funcional antes dessas verificações e da preservação/sincronização segura da árvore local.
+
+## 12. Preparação da Fase 1 — contrato de persistência
+
+A Fase 1 deve seguir esta ordem, sem modificar o banco original:
+
+1. Criar cópia verificável do banco e registrar SHA-256 do original e da cópia.
+2. Definir política inicial conservadora: se o destino já existe, o comando `index` deve recusar por padrão; nunca apagar o DB implicitamente.
+3. Planejar substituição explícita somente com staging DB em caminho temporário no mesmo volume, validação de schema/FTS/integridade e backup preservado do DB anterior.
+4. Registrar no próprio banco o identificador do codec e os metadados do dicionário, incluindo SHA-256 e tamanho; a busca/GUI/auditoria devem carregar o mesmo artefato e falhar explicitamente em caso de mismatch.
+5. Testar os fluxos em bancos descartáveis: destino inexistente, destino existente, falha no meio da indexação, staging inválido, backup e recuperação.
+6. Só então implementar patch pequeno, revisar diff e executar regressão.
+
+**Não faz parte desta fase** adicionar os arquivos ZIM/dicionários ao Git, alterar o conteúdo do banco de produção, mudar o codec ou otimizar desempenho.
