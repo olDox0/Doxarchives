@@ -48,9 +48,12 @@ def index(zim_path, db, dict_path, batch):
     click.echo(f"   💾 DB: {db}")
     click.echo(f"   📦 Batch: {batch}")
 
-    if Path(db).exists():
-        Path(db).unlink()
-        click.echo(f"   🗑️  DB antigo removido.")
+    db_path = Path(db)
+    if db_path.exists():
+        raise click.ClickException(
+            f"Destino já existe: {db_path}. Indexação cancelada para preservar os dados. "
+            "Escolha outro caminho de saída; não remova o banco automaticamente."
+        )
 
     t0 = time.perf_counter()
     pipeline = StrapPipeline(str(zim), str(db), use_kiwix=False, dict_path=dict_path)
