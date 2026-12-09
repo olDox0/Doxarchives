@@ -820,10 +820,13 @@ def make_handlers(db_path: str = None, dict_path: str = None):
             return {**out, "results": [], "suggestions": suggestions}
         results = []
         for row in rows:
+            decompression_error = None
             try:
-                raw = searcher.dctx.decompress(row["compressed_content"]).decode("utf-8", "ignore")
-            except Exception:
+                raw = decompress_blob(row["compressed_content"])
+            except Exception as e:
                 raw = ""
+                decompression_error = str(e)
+                logging.exception("[THOTH.GUI] falha ao descomprimir resultado %s", row["id"])
             den = _strip_css_text(raw)
             den = _strip_css_blocks(den)
             den = _trim_wiki_tail(den)
@@ -831,11 +834,14 @@ def make_handlers(db_path: str = None, dict_path: str = None):
             title = _dedupe_echo(_extract_title(den) or row["title"] or "Sem título")
             body = _strip_leading_title(den, title)
             cats_list = _extract_categories(den) or harvest_categories_from_html(raw)
-            results.append({
+            result = {
                 "id": row["id"], "title": title, "path": row["path"],
                 "raw_size": row["raw_size"], "categories": cats_list,
                 "snippet": _snippet(body, q),
-            })
+            }
+            if decompression_error:
+                result["decompression_error"] = decompression_error
+            results.append(result)
         return {**out, "results": results}
 
     def get_article(payload):
@@ -863,9 +869,15 @@ def make_handlers(db_path: str = None, dict_path: str = None):
             return {"id": aid, "title": f"REF {aid}", "path": "", "raw_size": 0,
                     "html": _reader_doc("<p>Artigo não encontrado.</p>", article_css, "")}
         try:
-            raw = searcher.dctx.decompress(row["compressed_content"]).decode("utf-8", "ignore")
-        except Exception:
-            raw = ""
+            raw = decompress_blob(row["compressed_content"])
+        except Exception as e:
+            log_error("get_article", payload, e, hint=f"id={aid} decompress")
+            return {"id": aid, "title": row["title"] or f"REF {aid}",
+                    "path": row["path"], "raw_size": row["raw_size"],
+                    "error": str(e),
+                    "html": _reader_doc(
+                        f"<p>Falha na descompressão: {_esc(str(e))}</p>",
+                        article_css, row["title"] or "")}
         title = _dedupe_echo(row["title"] or f"REF {aid}")
         if raw.lstrip()[:1] == "<":
             if show_raw:
