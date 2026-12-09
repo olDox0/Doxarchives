@@ -4,8 +4,15 @@ All SQLite files are created under pytest's temporary directory. No project
 database, ZIM archive, dictionary, or PatternStore is opened or modified.
 """
 import sqlite3
+import sys
+import types
 
-import pytest
+# Benzaiten's native DLL is not required to test the Python routing layer.
+# Stub only the window binding before importing ThothWindow.
+_core_stub = types.ModuleType("src.houses.benzaiten_gui.core")
+_core_stub.BenzaitenWindow = type("BenzaitenWindow", (), {})
+_core_stub.DXGUI_ORIGIN = "test-stub"
+sys.modules.setdefault("src.houses.benzaiten_gui.core", _core_stub)
 
 from src.houses.benzaiten_gui.thoth_window import ID_SPACE, ThothWindow
 
