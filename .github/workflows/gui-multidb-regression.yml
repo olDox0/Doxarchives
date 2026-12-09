@@ -1,0 +1,30 @@
+name: GUI multi-database regression
+
+on:
+  push:
+    branches:
+      - fix/gui-multidb-decompression
+  pull_request:
+    branches:
+      - amaranth
+
+jobs:
+  gui-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+
+      - name: Run isolated GUI regression tests
+        run: |
+          python -m pytest -q tests/test_gui_multidb_regression.py
