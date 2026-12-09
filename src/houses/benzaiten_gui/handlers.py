@@ -908,4 +908,15 @@ def make_handlers(db_path: str = None, dict_path: str = None):
         except Exception:
             return {"count": 0, "raw_mb": 0.0}
 
-    return {"search": search, "get_article": get_article, "stats": stats}
+    def decompress_blob(blob):
+        if searcher is None:
+            raise RuntimeError("Banco indisponível; descompressão não pode ser executada.")
+        from src.houses.thoth_engine.pattern_codec import decompress as pattern_decompress
+        return pattern_decompress(blob, searcher.dctx)
+
+    return {
+        "search": search,
+        "get_article": get_article,
+        "stats": stats,
+        "_decompress": decompress_blob,
+    }
