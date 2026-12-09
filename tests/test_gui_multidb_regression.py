@@ -12,7 +12,7 @@ import types
 _core_stub = types.ModuleType("src.houses.benzaiten_gui.core")
 _core_stub.BenzaitenWindow = type("BenzaitenWindow", (), {})
 _core_stub.DXGUI_ORIGIN = "test-stub"
-sys.modules.setdefault("src.houses.benzaiten_gui.core", _core_stub)
+sys.modules["src.houses.benzaiten_gui.core"] = _core_stub
 
 from src.houses.benzaiten_gui.thoth_window import ID_SPACE, ThothWindow
 
