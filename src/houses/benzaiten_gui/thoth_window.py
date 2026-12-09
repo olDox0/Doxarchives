@@ -19,14 +19,12 @@ import sqlite3
 from collections import Counter
 from pathlib import Path
 
-import zstandard as zstd
 
 from .frontend_assembler import FrontendAssembler
 from .handlers import make_handlers
 from .core import BenzaitenWindow, DXGUI_ORIGIN
 from .hermes_router import HermesRouter
 
-from src.houses.thoth_engine.pattern_codec import decompress as pattern_decompress
 
 _log = logging.getLogger("thoth.gui")
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -75,7 +73,6 @@ class ThothWindow:
         self._db_list = self._discover_dbs()
         self._sets = [(stem, make_handlers(str(p), dict_path))
                       for stem, p in self._db_list]
-        self._dctx = self._build_dctx()
         self._js_stages = []
         self._boot_actions = 0
         self._handlers = {
@@ -108,13 +105,6 @@ class ThothWindow:
                 if p.resolve() != primary.resolve() and p.stat().st_size > 0:
                     dbs.append((p.stem, p))
         return dbs
-
-    def _build_dctx(self):
-        cands = sorted(_DATA_DIR.glob("*.zdict")) if _DATA_DIR.exists() else []
-        if cands:
-            dict_obj = zstd.ZstdCompressionDict(cands[0].read_bytes())
-            return zstd.ZstdDecompressor(dict_data=dict_obj)
-        return zstd.ZstdDecompressor()
 
     # ------------------------------------------------------------------ #
     def _h_search(self, payload):
@@ -217,22 +207,38 @@ class ThothWindow:
     def _h_article(self, payload):
         payload = dict(payload or {})
         bank, orig = self._decode_id(payload.get("id", 0))
-        bank = min(bank, len(self._sets) - 1)
+        named = payload.get("db")
+        if named:
+            matches = [i for i, (stem, _) in enumerate(self._db_list) if stem == named]
+            if not matches:
+                return {"error": f"banco não encontrado: {named}"}
+            bank = matches[0]
+        if not 0 <= bank < len(self._sets):
+            return {"error": "identificador de banco inválido"}
+
         stem, p = self._db_list[bank]
-        named = payload.get("db")                # API também pode rotear por nome
-        if named and named in dict(self._db_list):
-            stem, p = named, dict(self._db_list)[named]
+        hset = self._sets[bank][1]
+        conn = None
         try:
             conn = sqlite3.connect(str(p))
+            conn.row_factory = sqlite3.Row
             row = conn.execute(
                 "SELECT id, title, path, raw_size, compressed_content "
                 "FROM articles WHERE id = ?", (orig,)).fetchone()
-            conn.close()
         except Exception as e:
             return {"error": str(e)}
+        finally:
+            if conn is not None:
+                conn.close()
+
         if not row:
             return {"error": "artigo não encontrado"}
-        text = self._dctx.decompress(row["compressed_content"]).decode("utf-8", "ignore")
+        try:
+            text = hset["_decompress"](row["compressed_content"])
+        except Exception as e:
+            _log.exception("[THOTH.GUI] falha ao descomprimir %s/%s", stem, orig)
+            return {"error": f"falha na descompressão do artigo {orig} em {stem}: {e}"}
+
         return {
             "id": self._encode_id(bank, row["id"]),
             "ref": row["id"],
@@ -364,38 +370,52 @@ class ThothWindow:
             
     def _h_get_article_raw(self, payload):
         """Retorna o artigo completo descomprimido (modo raw para auditoria)."""
-        payload = payload or {}
-        article_id = payload.get("id")
+        payload = dict(payload or {})
+        bank, orig = self._decode_id(payload.get("id", 0))
         db_name = payload.get("db")
 
-        for stem, hset in self._sets:
-            if db_name and stem != db_name:
-                continue
-            try:
-                conn = sqlite3.connect(str(Path(_DATA_DIR) / f"{stem}.db"))
-                conn.row_factory = sqlite3.Row
-                row = conn.execute(
-                    "SELECT title, compressed_content, raw_size FROM articles WHERE id = ?",
-                    (article_id,)
-                ).fetchone()
+        if db_name:
+            matches = [i for i, (stem, _) in enumerate(self._db_list) if stem == db_name]
+            if not matches:
+                return {"notice": f"Banco não encontrado: {db_name}", "content": "", "raw_size": 0}
+            bank = matches[0]
+
+        if not 0 <= bank < len(self._sets):
+            return {"notice": "Identificador de banco inválido", "content": "", "raw_size": 0}
+
+        stem, db_path = self._db_list[bank]
+        hset = self._sets[bank][1]
+        conn = None
+        try:
+            conn = sqlite3.connect(str(db_path))
+            conn.row_factory = sqlite3.Row
+            row = conn.execute(
+                "SELECT title, compressed_content, raw_size FROM articles WHERE id = ?",
+                (orig,)
+            ).fetchone()
+        except Exception as e:
+            _log.exception("[RAW] falha ao consultar %s/%s", stem, orig)
+            return {"notice": f"Falha ao consultar {stem}: {e}", "content": "", "raw_size": 0}
+        finally:
+            if conn is not None:
                 conn.close()
 
-                if not row:
-                    continue
+        if not row:
+            return {"notice": "Artigo não encontrado", "content": "", "raw_size": 0}
 
-                # Descomprime com o dicionário correto
-                content = pattern_decompress(row['compressed_content'], self._dctx)
+        try:
+            content = hset["_decompress"](row["compressed_content"])
+        except Exception as e:
+            _log.exception("[RAW] falha ao descomprimir %s/%s", stem, orig)
+            return {"notice": f"Falha na descompressão em {stem}: {e}", "content": "", "raw_size": row["raw_size"]}
 
-                return {
-                    "title": row['title'],
-                    "content": content,
-                    "raw_size": row['raw_size'],
-                    "mode": "raw",
-                    "chars": len(content),
-                }
-            except Exception as e:
-                _log.warning("[RAW] falha em %s: %s", stem, e)
-                continue
-
-        return {"notice": "Artigo não encontrado", "content": "", "raw_size": 0}
+        return {
+            "title": row["title"],
+            "content": content,
+            "raw_size": row["raw_size"],
+            "mode": "raw",
+            "chars": len(content),
+            "id": self._encode_id(bank, orig),
+            "db": stem,
+        }
 
