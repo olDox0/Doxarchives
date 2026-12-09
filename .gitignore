@@ -100,7 +100,17 @@ coverage.xml
 .hypothesis/
 
 # ====== Thotharchive / Thotha ======
-"data/"
+
+# Acervo local e arquivos grandes
+data/zim/
+data/dicts/*.zdict
+
+# PatternStore gerado
+data/thoth_patterns.ptst
+
+# Telemetria e monitoramento operacional
+data/telemetry.json
+data/logs/typhon_heartbeats.jsonl
 
 # ====== Exceções (Auto-fixed pelo Doxoade) ======
 !requirements.txt
