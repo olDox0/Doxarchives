@@ -1,0 +1,69 @@
+"""Autotestes rápidos do núcleo UP-2; usam somente diretórios temporários."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+from pathlib import Path
+
+from .errors import UpdateError
+from .integrity import sha256_bytes
+from .file_ops import atomic_write_bytes
+from .journal import TransactionJournal
+from .manifest import parse_manifest
+from .paths import normalize_package_path
+
+
+def run_self_tests() -> dict[str, str]:
+    results: dict[str, str] = {}
+    sample = {
+        "manifest_format": "thotharchive.update/v1",
+        "project": "thotharchive",
+        "project_version": "1.0.0",
+        "source_commit": "53ea17f",
+        "runtime": {"python": ">=3.10"},
+        "dependencies": {"python": ["click>=8.0"], "external": []},
+        "files": [{"path": "thoth_cli.py", "size": 3, "sha256": sha256_bytes(b"abc"), "role": "entrypoint"}],
+    }
+    manifest = parse_manifest(json.dumps(sample))
+    assert manifest.files[0].path == "thoth_cli.py"
+    results["manifest"] = "OK"
+
+    for unsafe in ("../outside.py", "/etc/passwd", "C:/Windows/win.ini", "data/db.sqlite", "src/../secret.py", "src/CON.txt"):
+        try:
+            normalize_package_path(unsafe)
+        except UpdateError:
+            continue
+        raise AssertionError(f"Caminho inseguro aceito: {unsafe}")
+    results["path_policy"] = "OK"
+
+    assert sha256_bytes(b"abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    results["sha256"] = "OK"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up2-") as temp:
+        root = Path(temp)
+        (root / "src").mkdir()
+        (root / "src" / "sample.py").write_bytes(b"old")
+        old_hash = sha256_bytes(b"old")
+        new_hash = atomic_write_bytes(root, "src/sample.py", b"new", expected_existing_sha256=old_hash)
+        assert new_hash == sha256_bytes(b"new")
+        try:
+            atomic_write_bytes(root, "src/sample.py", b"blocked")
+        except UpdateError:
+            pass
+        else:
+            raise AssertionError("Substituição sem hash esperado foi aceita")
+        journal = TransactionJournal.create(root, "selftest-001")
+        journal.transition("VALIDATED")
+        journal.transition("APPLYING")
+        journal.transition("APPLIED")
+        saved = json.loads(journal.path.read_text(encoding="utf-8"))
+        assert saved["state"] == "APPLIED" and len(saved["events"]) == 4
+    results["file_ops"] = "OK"
+    results["journal"] = "OK"
+    return results
+
+
+if __name__ == "__main__":
+    for name, status in run_self_tests().items():
+        print(f"{name}: {status}")
