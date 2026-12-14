@@ -89,6 +89,27 @@ def run_self_tests() -> dict[str, str]:
         journal.transition("APPLIED")
         saved = json.loads(journal.path.read_text(encoding="utf-8"))
         assert saved["state"] == "APPLIED" and len(saved["events"]) == 4
+        try:
+            journal.transition("CREATED")
+        except UpdateError:
+            pass
+        else:
+            raise AssertionError("Transição inválida do journal foi aceita")
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up2-link-") as temp:
+        root = Path(temp)
+        (root / "data").mkdir()
+        try:
+            (root / ".thoth-update").symlink_to(root / "data", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            pass
+        else:
+            try:
+                TransactionJournal.create(root, "symlink-check")
+            except UpdateError:
+                pass
+            else:
+                raise AssertionError("Journal aceitou symlink para data/")
     results["file_ops"] = "OK"
     results["journal"] = "OK"
     return results
