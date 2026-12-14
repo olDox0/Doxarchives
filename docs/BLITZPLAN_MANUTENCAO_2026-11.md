@@ -579,3 +579,227 @@ Cada alteração seguirá: **inspeção → hipótese registrada → patch míni
 A implementação começará pelo teste de isolamento e pelo núcleo de metadados/contexto/gerenciador. A integração com indexador, pesquisador e GUI ocorrerá somente depois que o núcleo demonstrar isolamento em bancos temporários.
 
 Nenhum patch funcional ou migração de banco está autorizado por esta seção de planejamento. A autorização de implementação deverá ocorrer por etapa, após revisão das evidências e do diff.
+
+---
+
+## 12. Frente UP — Pacotes de atualização
+
+**Status:** Planejamento aprovado; implementação ainda não iniciada.  
+**Objetivo:** construir um fluxo simples para gerar, validar, aplicar e reverter pacotes de atualização do código do Thotharchive/DoxArchives.
+
+### 12.1. Estratégia e limites
+
+A implementação seguirá uma abordagem **Quick and Dirty controlada**: reduzir cerimônias e atrito no ciclo de desenvolvimento, sem abrir mão de contratos mínimos, integridade do pacote, diagnóstico e possibilidade de recuperação.
+
+O banco de dados será **reprocessado**, portanto esta frente não implementará migração de bancos existentes. A atualização do código e o reprocessamento do banco serão operações distintas.
+
+Regras de escopo iniciais:
+
+- O pacote inicial será voltado ao código e aos recursos estritamente necessários para executar a versão.
+- Bancos SQLite, ZIM e demais dados operacionais não serão incluídos nem sobrescritos pelo aplicador.
+- Dicionários e PatternStores permanecerão externos ao pacote inicial, salvo decisão explícita posterior.
+- Configurações só serão incluídas quando forem controladas pelo projeto e houver política clara para preservar configurações locais.
+- Dependências deverão ser declaradas e verificadas; o pacote não presumirá que o ambiente possui tudo instalado.
+- O reprocessamento produzirá um novo banco. O banco anterior deverá permanecer preservado até a validação do novo resultado.
+- Não haverá migração automática ou conversão de bancos antigos nesta frente.
+
+### 12.2. Contrato mínimo do pacote
+
+O formato definitivo será decidido durante UP-1, após o inventário. O contrato deverá identificar, no mínimo:
+
+- versão do pacote e versão do projeto;
+- versão/formato do manifesto;
+- arquivos e diretórios incluídos;
+- hashes SHA-256 dos arquivos;
+- versão mínima ou faixa de compatibilidade do runtime;
+- dependências necessárias;
+- caminhos de destino permitidos;
+- arquivos excluídos e dados que nunca podem ser sobrescritos;
+- informações suficientes para registrar a aplicação e permitir recuperação.
+
+O validador deverá rejeitar manifesto incompleto, hash divergente, caminho absoluto não autorizado, traversal (..), destino protegido e conteúdo incompatível. A aplicação não deverá tratar falha de validação como aviso não bloqueante.
+
+### 12.3. Fases UP
+
+**UP-0 — Inventário**
+
+- [ ] Inspecionar a estrutura atual do projeto e identificar o que constitui uma instalação executável.
+- [ ] Separar código, recursos distribuíveis, configurações, dependências e dados operacionais.
+- [ ] Identificar arquivos gerados, caches, binários locais e conteúdo que não deve entrar no pacote.
+- [ ] Identificar pontos de entrada CLI/GUI e requisitos de runtime.
+- [ ] Registrar os caminhos de instalação e os limites de escrita permitidos.
+
+**Saída:** inventário de inclusão/exclusão e mapa dos destinos de instalação.
+
+**UP-1 — Contrato do pacote**
+
+- [ ] Definir formato e estrutura do pacote.
+- [ ] Definir manifesto versionado.
+- [ ] Definir cálculo e validação de hashes.
+- [ ] Definir compatibilidade de versão e dependências.
+- [ ] Definir política de caminhos, arquivos protegidos e conflitos.
+- [ ] Definir estados e códigos de erro do processo.
+
+**Saída:** especificação curta e verificável do pacote.
+
+**UP-2 — Núcleo de implementação**
+
+- [ ] Implementar os módulos em blocos pequenos, respeitando o contrato.
+- [ ] Manter responsabilidades separadas: leitura do manifesto, validação, operações de arquivo e registro de estado.
+- [ ] Incluir autotestes internos nos módulos sensíveis.
+- [ ] Evitar dependências e abstrações que não sejam necessárias ao primeiro fluxo funcional.
+- [ ] Manter diagnósticos úteis e resultados explícitos.
+
+**Saída:** núcleo funcional integrado, ainda sem exigir a suíte formal completa.
+
+**UP-3 — Gerador**
+
+- [ ] Gerar pacote a partir de uma árvore de projeto definida.
+- [ ] Aplicar regras de inclusão e exclusão.
+- [ ] Criar manifesto e hashes.
+- [ ] Verificar se o pacote gerado contém somente os arquivos autorizados.
+- [ ] Produzir relatório resumido da geração.
+
+**Saída:** pacote reproduzível e manifesto correspondente.
+
+**UP-4 — Validador e aplicador**
+
+- [ ] Validar estrutura, manifesto, hashes, compatibilidade e destinos antes de escrever.
+- [ ] Detectar conflitos e arquivos protegidos.
+- [ ] Aplicar os arquivos de maneira controlada.
+- [ ] Registrar versão anterior, versão aplicada e resultado.
+- [ ] Interromper a aplicação em caso de erro impeditivo, sem declarar sucesso parcial.
+
+**Saída:** fluxo de atualização executável e observável.
+
+**UP-5 — Recuperação e reversibilidade**
+
+- [ ] Preservar os arquivos da versão anterior que serão substituídos.
+- [ ] Registrar o estado da aplicação.
+- [ ] Implementar recuperação para a versão anterior do código.
+- [ ] Definir comportamento diante de interrupção durante a aplicação.
+- [ ] Confirmar que rollback não toca em bancos, ZIM ou dados operacionais.
+
+**Saída:** procedimento de recuperação documentado e acionável.
+
+**UP-6 — Consolidação**
+
+- [ ] Integrar o fluxo à CLI ou ao ponto de entrada operacional escolhido.
+- [ ] Documentar geração, inspeção, validação, aplicação e rollback.
+- [ ] Revisar mensagens, logs e códigos de saída.
+- [ ] Consolidar os autotestes internos e os requisitos para a fase TP.
+
+**Saída:** primeiro fluxo de atualização utilizável, pronto para testagem integrada.
+
+### 12.4. Autotestes internos durante UP
+
+Os módulos deverão conter verificações pequenas e direcionadas para localizar defeitos de malha fina. Exemplos:
+
+- leitura e validação de manifesto em memória ou diretório temporário;
+- cálculo e comparação de hashes;
+- normalização e rejeição de caminhos inseguros;
+- leitura e escrita em diretórios temporários;
+- detecção de arquivos ausentes, extras ou divergentes;
+- verificação de dependências e compatibilidade;
+- simulação de estados do aplicador e de falhas controladas;
+- verificação de que arquivos protegidos permanecem intocados.
+
+Esses autotestes não substituem a testagem formal TP. Devem ser rápidos, localizados e não destrutivos por padrão.
+
+---
+
+## 13. Frente TP — Pacote de testes integrado
+
+**Status:** Planejamento aprovado; execução formal posterior à implementação e consolidação de UP.  
+**Objetivo:** validar o pacote completo e o fluxo de atualização em ambiente isolado, depois que os patches estiverem implementados e consolidados.
+
+### 13.1. Política de testagem
+
+A suíte formal não será executada obrigatoriamente após cada patch individual. O fluxo será:
+
+implementação em blocos → autotestes internos → consolidação dos patches → primeiro pacote → testagem integrada TP → correções localizadas
+
+Durante a implementação, permanecem permitidas verificações estruturais baratas, como compilação, importação e lint direcionado, quando ajudarem a detectar erros imediatos sem interromper desnecessariamente o fluxo.
+
+A testagem formal deverá avaliar um conjunto coerente de alterações. Se houver falha, o diagnóstico será direcionado ao módulo ou à integração responsável; não será necessário reiniciar indiscriminadamente todo o ciclo.
+
+### 13.2. Fases TP
+
+**TP-0 — Preparação do ambiente isolado**
+
+- [ ] Criar diretório de instalação temporário.
+- [ ] Registrar versão inicial e conteúdo do ambiente.
+- [ ] Garantir que nenhum teste aponte para dados operacionais reais.
+- [ ] Preparar arquivos de fixture para simular instalação e atualização.
+
+**TP-1 — Estrutura e integridade do pacote**
+
+- [ ] Conferir estrutura e manifesto.
+- [ ] Conferir hashes e inventário de arquivos.
+- [ ] Testar arquivo ausente, extra, alterado e duplicado.
+- [ ] Testar pacote incompleto ou incompatível.
+
+**TP-2 — Instalação e atualização**
+
+- [ ] Aplicar pacote em instalação temporária vazia.
+- [ ] Atualizar uma instalação temporária já existente.
+- [ ] Verificar arquivos, versões e registros após a aplicação.
+- [ ] Testar conflitos e destinos protegidos.
+
+**TP-3 — Segurança e integridade**
+
+- [ ] Testar traversal, caminhos absolutos e links que escapem da raiz permitida.
+- [ ] Testar hash divergente e manifesto inválido.
+- [ ] Confirmar que dados operacionais e bancos não são sobrescritos.
+- [ ] Confirmar que falhas impeditivas não resultam em sucesso aparente.
+
+**TP-4 — Recuperação**
+
+- [ ] Aplicar uma atualização e executar rollback.
+- [ ] Comparar o estado recuperado com a versão anterior.
+- [ ] Simular interrupção e falhas controladas.
+- [ ] Confirmar preservação dos dados externos ao pacote.
+
+**TP-5 — Regressão do projeto**
+
+- [ ] Verificar imports e inicialização.
+- [ ] Verificar CLI e comandos principais.
+- [ ] Verificar inicialização da GUI.
+- [ ] Verificar pipeline, codec e pesquisa com fixtures ou banco temporário.
+- [ ] Verificar dependências e recursos exigidos pela versão.
+- [ ] Confirmar que o reprocessamento do banco permanece separado da atualização do código.
+
+**TP-6 — Diagnóstico e correções**
+
+- [ ] Usar os autotestes internos para localizar falhas de malha fina.
+- [ ] Registrar módulo, operação, condição, resultado esperado e resultado observado.
+- [ ] Corrigir os pontos identificados em patches localizados.
+- [ ] Reexecutar os casos afetados e a regressão pertinente.
+
+**TP-7 — Consolidação**
+
+- [ ] Confirmar os critérios de aceitação.
+- [ ] Revisar logs, códigos de saída e mensagens.
+- [ ] Documentar limitações conhecidas.
+- [ ] Registrar o procedimento operacional de atualização e recuperação.
+- [ ] Encerrar a frente somente após revisão dos resultados.
+
+### 13.3. Critérios de aceitação
+
+A frente UP/TP será considerada concluída quando:
+
+1. O pacote for reproduzível e possuir manifesto versionado.
+2. A validação de integridade ocorrer antes da aplicação.
+3. Caminhos inseguros e destinos protegidos forem rejeitados.
+4. A atualização preservar dados operacionais e bancos.
+5. A versão anterior do código puder ser recuperada.
+6. Falhas forem registradas sem sucesso aparente.
+7. O fluxo principal funcionar em ambiente temporário isolado.
+8. CLI, GUI e componentes centrais passarem pela regressão definida.
+9. O procedimento de reprocessamento do banco estiver claramente separado da atualização do código.
+
+### 13.4. Limites e autorização
+
+Esta seção autoriza o planejamento e a preparação da frente, não a alteração funcional automática do projeto. A implementação deverá respeitar o fluxo operacional acordado e as revisões necessárias.
+
+Nenhum teste desta frente deverá indexar, reprocessar, migrar, otimizar ou sobrescrever bancos reais. O banco novo será produzido em operação separada e validado antes que o banco anterior seja considerado dispensável.
