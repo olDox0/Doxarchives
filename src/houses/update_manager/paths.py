@@ -12,12 +12,12 @@ ALLOWED_FILES = frozenset(
     {"thoth_cli.py", "pyproject.toml", "requirements.txt", "metalcraft.toml"}
 )
 PROTECTED_PARTS = frozenset(
-    {"data", ".git", ".venv", "venv", ".doxoade", ".thoth-update", "__pycache__"}
+    {"data", ".git", ".venv", "venv", ".doxoade", ".thoth-update", "__pycache__", ".cache", ".pytest_cache", "logs", "telemetry"}
 )
 PROTECTED_SUFFIXES = (
     ".db", ".db-shm", ".db-wal", ".db-journal", ".sqlite", ".sqlite3",
     ".sqlite-shm", ".sqlite-wal", ".sqlite-journal", ".zim", ".zdict",
-    ".ptst", ".log", ".pyc",
+    ".ptst", ".log", ".jsonl", ".nxa", ".cache", ".pyc",
 )
 _WINDOWS_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$", re.I)
 _INVALID_WINDOWS = set('<>:"|?*')
@@ -44,7 +44,7 @@ def normalize_package_path(value: str) -> str:
     folded_parts = {part.casefold() for part in parts}
     if folded_parts & PROTECTED_PARTS:
         raise UpdateError(E_PROTECTED, f"Destino protegido: {value!r}")
-    if canonical.casefold().endswith(tuple(s.casefold() for s in PROTECTED_SUFFIXES)):
+    if any(part.casefold().endswith(tuple(s.casefold() for s in PROTECTED_SUFFIXES)) for part in parts):
         raise UpdateError(E_PROTECTED, f"Tipo de arquivo protegido: {value!r}")
 
     top = parts[0].casefold()
