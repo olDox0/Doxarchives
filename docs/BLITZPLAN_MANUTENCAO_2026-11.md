@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 (inventário) concluído; UP-1 (contrato do pacote ZIP v1) definido. Implementação funcional ainda não autorizada.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2 em andamento (núcleo modular inicial implementado, validação no ambiente-alvo pendente).
 
 ---
 
@@ -691,15 +691,21 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Saída:** contrato especificado na seção 12.2. Implementação funcional permanece pendente de autorização por etapa.
 
-**UP-2 — Núcleo de implementação**
+**UP-2 — Núcleo de implementação (em andamento)**
 
-- [ ] Implementar os módulos em blocos pequenos, respeitando o contrato.
-- [ ] Manter responsabilidades separadas: leitura do manifesto, validação, operações de arquivo e registro de estado.
-- [ ] Incluir autotestes internos nos módulos sensíveis.
-- [ ] Evitar dependências e abstrações que não sejam necessárias ao primeiro fluxo funcional.
-- [ ] Manter diagnósticos úteis e resultados explícitos.
+- [x] Implementar os módulos em blocos pequenos, respeitando o contrato.
+- [x] Manter responsabilidades separadas: leitura do manifesto, política de caminhos, integridade, operações atômicas de arquivo e registro de estado.
+- [x] Incluir autotestes internos nos módulos sensíveis.
+- [x] Evitar dependências e abstrações que não sejam necessárias ao primeiro fluxo funcional; o núcleo usa somente a biblioteca padrão.
+- [x] Manter diagnósticos úteis e resultados explícitos por códigos de erro estáveis.
 
-**Saída:** núcleo funcional integrado, ainda sem exigir a suíte formal completa.
+**Implementação inicial:** `src/houses/update_manager/` contém leitura estrita do manifesto, validação de caminhos/allowlist, SHA-256, escrita atômica com hash esperado para substituição e journal transacional com transições de estado controladas. Os caminhos de pacote rejeitam destinos protegidos, colisões por diferença de caixa e symlinks; o journal também rejeita symlinks em sua própria árvore.
+
+**Autoteste interno:** `python -m src.houses.update_manager.selftest`. Executado em ambiente isolado com Python 3.13.5; compilação dos módulos também passou. A validação no ambiente de referência (Windows/Python 3.12.4) permanece pendente.
+
+**Limites desta entrega:** não lê nem extrai ZIP, não valida o conjunto completo do pacote, não aplica atualizações e não executa rollback. Essas responsabilidades continuam nas fases UP-4 e UP-5; integração à CLI continua em UP-6.
+
+**Saída parcial:** núcleo modular inicial disponível na branch `feature/update-manager-core`; UP-2 só será encerrado após validação no ambiente-alvo e revisão do diff.
 
 **UP-3 — Gerador**
 
