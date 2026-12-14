@@ -27,6 +27,16 @@ def run_self_tests() -> dict[str, str]:
     }
     manifest = parse_manifest(json.dumps(sample))
     assert manifest.files[0].path == "thoth_cli.py"
+    for invalid_json in (
+        '{"manifest_format":"x","manifest_format":"y"}',
+        json.dumps({**sample, "source_commit": "not-a-commit"}),
+        json.dumps({**sample, "files": [sample["files"][0], sample["files"][0]]}),
+    ):
+        try:
+            parse_manifest(invalid_json)
+        except UpdateError:
+            continue
+        raise AssertionError("Manifesto inválido foi aceito")
     results["manifest"] = "OK"
 
     for unsafe in ("../outside.py", "/etc/passwd", "C:/Windows/win.ini", "data/db.sqlite", "src/../secret.py", "src/CON.txt"):
@@ -35,6 +45,13 @@ def run_self_tests() -> dict[str, str]:
         except UpdateError:
             continue
         raise AssertionError(f"Caminho inseguro aceito: {unsafe}")
+    try:
+        from .paths import validate_unique_paths
+        validate_unique_paths(["src/Module.py", "src/module.py"])
+    except UpdateError:
+        pass
+    else:
+        raise AssertionError("Colisão de caixa foi aceita")
     results["path_policy"] = "OK"
 
     assert sha256_bytes(b"abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -44,6 +61,19 @@ def run_self_tests() -> dict[str, str]:
         root = Path(temp)
         (root / "src").mkdir()
         (root / "src" / "sample.py").write_bytes(b"old")
+        (root / "data").mkdir()
+        try:
+            (root / "src" / "redirect").symlink_to(root / "data", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            pass
+        else:
+            try:
+                from .paths import resolve_package_target
+                resolve_package_target(root, "src/redirect/should-not-write.py")
+            except UpdateError:
+                pass
+            else:
+                raise AssertionError("Destino com symlink para data/ foi aceito")
         old_hash = sha256_bytes(b"old")
         new_hash = atomic_write_bytes(root, "src/sample.py", b"new", expected_existing_sha256=old_hash)
         assert new_hash == sha256_bytes(b"new")
