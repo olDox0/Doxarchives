@@ -58,10 +58,23 @@ def resolve_package_target(root: Path, relative_path: str) -> Path:
     normalized = normalize_package_path(relative_path)
     root_resolved = Path(root).resolve()
     target = root_resolved.joinpath(*normalized.split("/"))
+
+    # Não seguir symlinks em nenhum componente do destino: um diretório
+    # aparentemente permitido poderia redirecionar a escrita para data/.
+    current = root_resolved
+    for part in normalized.split("/"):
+        current = current / part
+        if current.is_symlink():
+            raise UpdateError(E_PROTECTED, f"Symlink não permitido no destino: {relative_path!r}")
+
     try:
-        target.resolve(strict=False).relative_to(root_resolved)
+        resolved = target.resolve(strict=False)
+        resolved_relative = resolved.relative_to(root_resolved)
     except ValueError as exc:
         raise UpdateError(E_PATH, f"Destino escapa da raiz: {relative_path!r}") from exc
+
+    # Também valida o destino real, não apenas o caminho textual do manifesto.
+    normalize_package_path(resolved_relative.as_posix())
     return target
 
 
