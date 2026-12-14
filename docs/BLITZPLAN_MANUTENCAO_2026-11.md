@@ -3,10 +3,10 @@
 
 **Projeto:** Thotharchive / Doxarchives  
 **Branch de trabalho:** `amaranth`  
-**Baseline:** `fcd6c50` — Alfa 1044 (+196 arquivos), 2026-11-29  
+**Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** Planejamento registrado; Fase 0 iniciada; nenhuma correção funcional autorizada nesta fase.
+**Estado:** UP-0 (inventário) concluído; UP-1 (contrato do pacote ZIP v1) definido. Implementação funcional ainda não autorizada.
 
 ---
 
@@ -56,7 +56,7 @@ Os resultados acima são evidências do ambiente e execução relatados pelo man
 
 ### 2.3 Riscos concretos já identificados — ainda não corrigir nesta fase
 
-1. **Indexação destrutiva:** em `thoth_cli.py`, comando `index`, se o caminho informado já existe, o código executa `Path(db).unlink()` sem confirmação, backup ou opção de substituição explícita. É risco alto de perda de dados.
+1. **Proteção contra sobrescrita na indexação:** a inspeção de `thoth_cli.py` confirmou que o comando `index` verifica se o caminho do banco já existe e interrompe a operação com `click.ClickException`. Não executa `Path(db).unlink()` nem apaga o banco existente. A política atual preserva o arquivo; manter teste de regressão para impedir sobrescrita acidental.
 2. **Banco padrão da GUI divergente:** `thoth_cli.py` define o padrão do comando GUI como `data/thoth_zstd_v8.db`; `ThothWindow` também define esse caminho como `_DEFAULT_DB`. O banco recém-indexado e usado na CLI é `data/thoth.db`. A divergência explica a necessidade de passar `--db` explicitamente e pode criar confusão de acervo.
 3. **Descoberta de múltiplos bancos:** a documentação de `ThothWindow` declara busca em todos os bancos `data/*.db`. A descoberta precisa distinguir banco válido de arquivo SQLite vazio/incompleto e reportar claramente cada banco ignorado.
 4. **Tratamento de erros de busca:** `NexusSearcher.search` captura `sqlite3.OperationalError`, imprime mensagem e retorna lista vazia. Isso pode tornar erro estrutural indistinguível de ausência legítima de resultados para consumidores superiores.
@@ -68,7 +68,7 @@ Os resultados acima são evidências do ambiente e execução relatados pelo man
 
 | Dimensão | Avaliação inicial | Motivo |
 |---|---|---|
-| Third-party | Média | Python 3.12, libzim, Zstandard, SQLite/FTS5, WebView2/Benzaiten e acelerador C |
+| Third-party | Média | Python 3.12, Zstandard, SQLite/FTS5, WebView2/Benzaiten e acelerador C; `libzim`/Kiwix opcionais |
 | Devflow | Alta | Vários módulos, scripts exploratórios e testes históricos; ausência de procedimento uniforme |
 | Rabbit hole | Média/alta | Múltiplos bancos, codecs, dicionários e caminhos de GUI/CLI |
 | Sensibilidade | Alta | Pipeline de indexação e escrita SQLite; GUI assíncrona/multibanco |
@@ -584,7 +584,7 @@ Nenhum patch funcional ou migração de banco está autorizado por esta seção 
 
 ## 12. Frente UP — Pacotes de atualização
 
-**Status:** Planejamento aprovado; implementação ainda não iniciada.  
+**Status:** UP-0 concluído; UP-1 definido e registrado; implementação ainda não iniciada.  
 **Objetivo:** construir um fluxo simples para gerar, validar, aplicar e reverter pacotes de atualização do código do Thotharchive/DoxArchives.
 
 ### 12.1. Estratégia e limites
@@ -603,44 +603,93 @@ Regras de escopo iniciais:
 - O reprocessamento produzirá um novo banco. O banco anterior deverá permanecer preservado até a validação do novo resultado.
 - Não haverá migração automática ou conversão de bancos antigos nesta frente.
 
-### 12.2. Contrato mínimo do pacote
+### 12.2. Contrato do pacote — UP-1
 
-O formato definitivo será decidido durante UP-1, após o inventário. O contrato deverá identificar, no mínimo:
+**Decisão:** ZIP é o formato oficial do pacote de atualização v1. O pacote é conservador: instala e substitui somente arquivos autorizados; não remove automaticamente arquivos antigos que estejam ausentes no pacote.
 
-- versão do pacote e versão do projeto;
-- versão/formato do manifesto;
-- arquivos e diretórios incluídos;
-- hashes SHA-256 dos arquivos;
-- versão mínima ou faixa de compatibilidade do runtime;
-- dependências necessárias;
-- caminhos de destino permitidos;
-- arquivos excluídos e dados que nunca podem ser sobrescritos;
-- informações suficientes para registrar a aplicação e permitir recuperação.
+Estrutura:
 
-O validador deverá rejeitar manifesto incompleto, hash divergente, caminho absoluto não autorizado, traversal (..), destino protegido e conteúdo incompatível. A aplicação não deverá tratar falha de validação como aviso não bloqueante.
+```text
+thotharchive-update.zip
+├── manifest.json
+└── payload/
+    ├── thoth_cli.py
+    ├── pyproject.toml
+    ├── requirements.txt
+    ├── metalcraft.toml
+    ├── src/
+    ├── utils/
+    └── thirdparty/
+```
+
+O manifesto conceitual terá o formato `thotharchive.update/v1` e identificará projeto, versão do projeto, commit de origem, requisitos de runtime, dependências e arquivos. Cada arquivo listado deverá registrar caminho relativo, tamanho em bytes, SHA-256 e papel. O gerador preencherá os valores reais; exemplos de manifesto não constituem valores finais.
+
+**Inventário UP-0 — inclusão inicial:**
+
+- Incluir código necessário de `src/`, `utils/` e `thirdparty/`, além de `thoth_cli.py`, `pyproject.toml`, `requirements.txt` e `metalcraft.toml`.
+- Incluir a árvore `src/houses/benzaiten_gui/frontend/` preservando a estrutura: HTML, parciais, CSS e JavaScript efetivamente carregados. Excluir `_preview.html`, que é artefato de pré-visualização.
+- Incluir fontes C e headers necessários do acelerador nativo. Não distribuir `text_processor.exe` como se fosse a biblioteca carregável esperada pelo runtime; binários nativos só poderão entrar em pacotes específicos de plataforma após validação.
+- `main.py` permanece fora do pacote inicial: é uma entrada alternativa, não declarada pelo pacote e dependente de caminhos locais de ZIM/DB.
+- `data/` inteira é protegida pelo aplicador, mesmo que contenha arquivos versionados no repositório.
+
+**Exclusões do pacote inicial:** bancos SQLite, ZIM, telemetria, logs, dicionários, PatternStores, forensic fixtures, skeletons HTML, `tests/`, `experiments/`, `autopilot.py`, arquivos `.pyc`, caches, ambientes virtuais e dados operacionais. Dicionários e PatternStores permanecem recursos externos.
+
+**Dependências e integrações:**
+
+- `pyproject.toml` será a fonte única da versão do projeto; a CLI deverá obter sua versão dos metadados do pacote, eliminando a divergência observada entre `1.0.0` e `2.0.0`.
+- Dependências Python do runtime deverão ser declaradas e verificadas antes da aplicação. Na v1, o aplicador não instalará dependências automaticamente; instalação será uma ação explícita e separada.
+- `libzim` será opcional, destinado a diagnóstico/testes e não exigido pelo runtime principal. A inspeção encontrou imports somente em `tests/test_libzim_diag.py` e `tests/test_zim_reader.py`, sem import no código de produção Python. O leitor ZIM próprio permanece o caminho principal.
+- `kiwix-tools` não substitui isoladamente `libzim`: sua cadeia inclui `libkiwix` e `libzim`. `zimdump` pertence ao projeto `openzim/zim-tools`; eventual uso será integração externa opcional, por ferramenta instalada/compilada no sistema, não vendorizada nem instalada automaticamente.
+- O instalador atual em `thirdparty/installer.py`, que baixa um release de `kiwix-tools` e procura `zimdump.exe`, deverá ser reavaliado durante implementação. Confirmar a disponibilidade dos artefatos e a estratégia por plataforma antes de alterar o instalador.
+- WebView2 e componentes nativos Doxoade/Benzaiten são requisitos externos declarados; não serão empacotados como dependências Python.
+
+**Validação obrigatória do pacote:** rejeitar manifesto inválido/incompleto, caminhos absolutos, traversal (`..`), caminhos Windows inválidos, entradas duplicadas, symlinks, arquivos ausentes, tamanho divergente, hash divergente, destinos não autorizados/protegidos, incompatibilidade de Python e dependências requeridas ausentes. Rejeitar ZIP criptografado, estruturalmente inválido ou com expansão/tamanho acima dos limites definidos pelo validador, para mitigar ZIP bombs.
+
+**Integridade e autenticidade:** SHA-256 comprova que o conteúdo corresponde ao manifesto, mas não autentica o emissor. Assinatura digital fica fora da v1 e poderá ser adicionada em versão futura.
+
+**Política de destinos e conflitos:**
+
+- Allowlist inicial: `src/`, `utils/`, `thirdparty/`, `thoth_cli.py`, `pyproject.toml`, `requirements.txt`, `metalcraft.toml` e os assets GUI explicitamente inventariados.
+- Proteger sempre: `data/`, `.git/`, `.venv/`, `venv/`, `.doxoade/`, `.thoth-update/` e qualquer DB, ZIM, dicionário, PatternStore, log ou telemetria.
+- Não apagar automaticamente arquivos locais que não estejam presentes no pacote.
+- Resolver conflitos por política conservadora; nenhum arquivo fora da allowlist pode ser criado, substituído ou removido.
+
+**Aplicação e recuperação:**
+
+- Fazer preflight completo antes de qualquer escrita.
+- Registrar transação em `.thoth-update/transactions/<id>/journal.json` e preservar cópias dos arquivos substituídos em `backup/`.
+- Substituir atomicamente cada arquivo individual. A v1 garante atomicidade por arquivo, não atomicidade global do conjunto.
+- Em rollback, remover arquivos novos criados pela transação e restaurar os arquivos substituídos.
+- Manter journal recuperável após interrupção; não declarar sucesso parcial como aplicação concluída.
+
+Estados da transação: `CREATED`, `VALIDATED`, `APPLYING`, `APPLIED`, `ROLLING_BACK`, `ROLLED_BACK`, `FAILED` e `RECOVERY_REQUIRED`.
+
+Códigos de erro mínimos: `E_MANIFEST`, `E_HASH`, `E_PATH`, `E_PROTECTED`, `E_COMPATIBILITY`, `E_DEPENDENCY`, `E_CONFLICT`, `E_IO` e `E_ROLLBACK`.
+
+O reprocessamento do banco permanece separado da atualização do código. O novo banco será produzido em caminho novo e validado antes de qualquer decisão sobre o banco anterior.
 
 ### 12.3. Fases UP
 
-**UP-0 — Inventário**
+**UP-0 — Inventário** <badge color="success">Concluído</badge>
 
-- [ ] Inspecionar a estrutura atual do projeto e identificar o que constitui uma instalação executável.
-- [ ] Separar código, recursos distribuíveis, configurações, dependências e dados operacionais.
-- [ ] Identificar arquivos gerados, caches, binários locais e conteúdo que não deve entrar no pacote.
-- [ ] Identificar pontos de entrada CLI/GUI e requisitos de runtime.
-- [ ] Registrar os caminhos de instalação e os limites de escrita permitidos.
+- [x] Inspecionar a estrutura atual do projeto e identificar o que constitui uma instalação executável.
+- [x] Separar código, recursos distribuíveis, configurações, dependências e dados operacionais.
+- [x] Identificar arquivos gerados, caches, binários locais e conteúdo que não deve entrar no pacote.
+- [x] Identificar pontos de entrada CLI/GUI e requisitos de runtime.
+- [x] Registrar os caminhos de instalação e os limites de escrita permitidos.
 
-**Saída:** inventário de inclusão/exclusão e mapa dos destinos de instalação.
+**Saída:** inventário de inclusão/exclusão registrado na seção 12.2. O aplicador deverá proteger `data/` integralmente. Permanecem como pontos de confirmação durante a implementação: validar a lista final de recursos GUI e conferir os destinos efetivos de instalação em cada plataforma.
 
-**UP-1 — Contrato do pacote**
+**UP-1 — Contrato do pacote** <badge color="success">Definido</badge>
 
-- [ ] Definir formato e estrutura do pacote.
-- [ ] Definir manifesto versionado.
-- [ ] Definir cálculo e validação de hashes.
-- [ ] Definir compatibilidade de versão e dependências.
-- [ ] Definir política de caminhos, arquivos protegidos e conflitos.
-- [ ] Definir estados e códigos de erro do processo.
+- [x] Definir formato e estrutura do pacote: ZIP v1.
+- [x] Definir manifesto versionado: `thotharchive.update/v1`.
+- [x] Definir cálculo e validação de hashes: SHA-256 por arquivo.
+- [x] Definir compatibilidade de versão e dependências.
+- [x] Definir política de caminhos, arquivos protegidos e conflitos.
+- [x] Definir estados e códigos de erro do processo.
 
-**Saída:** especificação curta e verificável do pacote.
+**Saída:** contrato especificado na seção 12.2. Implementação funcional permanece pendente de autorização por etapa.
 
 **UP-2 — Núcleo de implementação**
 
@@ -705,6 +754,18 @@ Os módulos deverão conter verificações pequenas e direcionadas para localiza
 - verificação de que arquivos protegidos permanecem intocados.
 
 Esses autotestes não substituem a testagem formal TP. Devem ser rápidos, localizados e não destrutivos por padrão.
+
+
+### 12.5. Pendências de implementação e regras de autorização
+
+1. Confirmar a lista final de assets GUI e os destinos de instalação em cada plataforma.
+2. Reavaliar `thirdparty/installer.py` e validar releases/artefatos de `kiwix-tools` e `openzim/zim-tools` antes de decidir a integração de `zimdump`.
+3. Resolver a política de configuração local somente para arquivos que venham a ser incluídos; preservar configurações não controladas pelo projeto.
+4. Implementar limites concretos de tamanho do ZIP e expansão total antes de extrair ou aplicar conteúdo.
+5. Definir e testar a recuperação após interrupção, inclusive journal incompleto e falha durante substituição.
+6. Confirmar dependências e requisitos externos em cada plataforma alvo; não presumir disponibilidade de WebView2, Doxoade/Benzaiten ou toolchains nativas.
+
+UP-0 e UP-1 não autorizam alterações funcionais. UP-2 em diante exigem autorização específica e revisão do diff. Nenhuma implementação poderá escrever em `data/` ou executar reprocessamento de banco como efeito colateral da atualização.
 
 ---
 
