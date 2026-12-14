@@ -22,6 +22,8 @@ ZSTD_MAGIC   = b"\x28\xb5\x2f\xfd"  # Magic Number do frame Zstd puro (0xFD2FB52
 
 _DEFAULT_STORE_PATH = Path("data/thoth_patterns.ptst")
 
+_STORE_UNSET = object()
+
 def get_store():
     """
     Get or initialize the global PatternStore singleton.
@@ -41,30 +43,51 @@ def get_store():
         return _store
     return None
 
-def compress(html, cctx):
+def compress(html, cctx, store=_STORE_UNSET):
     """
-    Compress an article HTML for storage.
-    
-    Pipeline:
-    1. If PatternStore is loaded: encode HTML with patterns
-    2. Compress with Zstd (using provided compressor context)
-    3. Prepend flag byte (0x00 = legacy, 0x01 = pattern)
-    
-    Args:
-        html: original HTML string
-        cctx: zstd.ZstdCompressor instance (with or without dict)
-    
-    Returns:
-        bytes: FLAG_BYTE + zstd_compressed_data
+    Codifica HTML com PatternStore e comprime com Zstandard.
+
+    store explícito: usa o contexto fornecido.
+    store omitido: mantém compatibilidade com o singleton legado.
     """
-    store = get_store()
-    
-    if store and store.is_loaded:
+    if store is _STORE_UNSET:
+        store = get_store()
+
+    if store is not None and store.is_loaded:
         encoded = store.encode(html)
         return FLAG_PATTERN + cctx.compress(encoded)
-    else:
-        return FLAG_LEGACY + cctx.compress(html.encode("utf-8"))
 
+    return FLAG_LEGACY + cctx.compress(html.encode("utf-8"))
+
+
+def decompress(blob, dctx, store=_STORE_UNSET):
+    """
+    Descomprime blobs Zstandard puro ou formatos do Pattern Codec.
+
+    Aceita um PatternStore explícito para evitar dependência do singleton.
+    """
+    if not blob:
+        return ""
+
+    # Zstandard puro: formato utilizado pelo HadesIndexerV8.
+    if blob[:4] == ZSTD_MAGIC:
+        return dctx.decompress(blob).decode("utf-8", errors="ignore")
+
+    flag = blob[0:1]
+    payload = blob[1:]
+
+    if flag == FLAG_PATTERN:
+        active_store = get_store() if store is _STORE_UNSET else store
+
+        if active_store is None or not active_store.is_loaded:
+            raise RuntimeError(
+                "PatternStore não encontrado para blob codificado por padrões."
+            )
+
+        encoded = dctx.decompress(payload)
+        return active_store.decode(encoded)
+
+    return dctx.decompress(payload).decode("utf-8", errors="ignore")
 def decompress(blob, dctx):
     """
     Decompress an article blob back to HTML.

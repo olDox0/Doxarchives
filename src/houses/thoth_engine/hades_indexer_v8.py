@@ -120,26 +120,62 @@ class HadesIndexerV8:
                 print(f"\n{Fore.YELLOW}⚠️  [WELLPRO] RAM Crítica ({ram_after:.0f}MB). Pausando 1s...{Style.RESET_ALL}")
                 time.sleep(1)
     
-    def add_article(self, path: str, title: str, clean_content: str, html_content: str = None):
-        """Adiciona artigo ao buffer."""
+    def add_article(
+        self,
+        path: str,
+        title: str,
+        clean_content: str,
+        html_content: str = None,
+    ):
+        """Adiciona artigo ao buffer usando o PatternStore do próprio indexador."""
         t0 = time.perf_counter()
 
-        if self.dict_loaded:
-            compressed, raw_size = self.compressor.compress_text(clean_content)
+        use_pattern = (
+            self.use_patterns
+            and self.pattern_store is not None
+            and self.pattern_store.is_loaded
+            and html_content is not None
+            and bool(html_content)
+        )
+
+        if use_pattern:
+            from .pattern_codec import compress as pattern_compress
+
+            if self.dict_loaded:
+                cctx = self.compressor._compressor
+            else:
+                cctx = self.compressor
+
+            compressed = pattern_compress(
+                html_content,
+                cctx,
+                store=self.pattern_store,
+            )
+            raw_size = len(html_content.encode("utf-8"))
+
+        elif self.dict_loaded:
+            compressed, raw_size = self.compressor.compress_text(
+                clean_content
+            )
+
         else:
-            data = clean_content.encode('utf-8')
+            data = clean_content.encode("utf-8")
             compressed = self.compressor.compress(data)
             raw_size = len(data)
 
-        self._telemetry['compress_time'] += (time.perf_counter() - t0)
-        self._telemetry['articles_compressed'] += 1
-        self._telemetry['total_raw_bytes'] += raw_size
-        self._telemetry['total_compressed_bytes'] += len(compressed)
+        self._telemetry["compress_time"] += time.perf_counter() - t0
+        self._telemetry["articles_compressed"] += 1
+        self._telemetry["total_raw_bytes"] += raw_size
+        self._telemetry["total_compressed_bytes"] += len(compressed)
 
-        self._current_batch.append((path, title, compressed, clean_content, raw_size))
+        # clean_content continua armazenado para geração do índice FTS5.
+        self._current_batch.append(
+            (path, title, compressed, clean_content, raw_size)
+        )
 
         if len(self._current_batch) >= self.batch_size:
             self.flush_to_hades()
+
         if len(self._current_batch) % 500 == 0:
             self._check_memory()
 
@@ -235,56 +271,3 @@ class HadesIndexerV8:
         print(f"   ├─ Batches: {self._telemetry['batches']}")
         print(f"   └─ GC collections: {self._telemetry['gc_collections']}")
         
-    def load_pattern_store(self, pattern_path: str = None):
-        """Carrega o PatternStore para compressão por padrões."""
-        from .pattern_store import PatternStore
-        if pattern_path is None:
-            pattern_path = str(Path(self.db_path).parent / "thoth_patterns.ptst")
-        if Path(pattern_path).exists():
-            self.pattern_store = PatternStore(pattern_path)
-            self.use_patterns = True
-            print(f"{Fore.GREEN}✅ PatternStore carregado: {Path(pattern_path).name}{Style.RESET_ALL}")
-            print(f"   📐 Template: {'sim' if self.pattern_store.has_template else 'não'}")
-            print(f"   🎨 CSS patterns: {self.pattern_store.css_count}")
-            print(f"   📝 Line patterns: {self.pattern_store.line_count}")
-        else:
-            print(f"{Fore.YELLOW}⚠️  PatternStore não encontrado: {pattern_path}{Style.RESET_ALL}")
-
-def add_article(self, path: str, title: str, clean_content: str, html_content: str = None):
-    """
-    Adiciona artigo ao buffer.
-    Se html_content for fornecido E PatternStore ativo, comprime o HTML com padrões.
-    Senão, comprime o clean_text como antes.
-    """
-    t0 = time.perf_counter()
-
-    if self.use_patterns and html_content:
-        # Comprime HTML com PatternStore + Zstd
-        from .pattern_codec import compress as pattern_compress
-        if self.dict_loaded:
-            compressed = pattern_compress(html_content, self.compressor._compressor)
-        else:
-            import zstandard as zstd
-            compressed = pattern_compress(html_content, zstd.ZstdCompressor(level=9))
-        raw_size = len(html_content.encode('utf-8'))
-    else:
-        # Fallback: comprime clean_text
-        if self.dict_loaded:
-            compressed, raw_size = self.compressor.compress_text(clean_content)
-        else:
-            data = clean_content.encode('utf-8')
-            compressed = self.compressor.compress(data)
-            raw_size = len(data)
-
-    self._telemetry['compress_time'] += (time.perf_counter() - t0)
-    self._telemetry['articles_compressed'] += 1
-    self._telemetry['total_raw_bytes'] += raw_size
-    self._telemetry['total_compressed_bytes'] += len(compressed)
-
-    self._current_batch.append((path, title, compressed, clean_content, raw_size))
-
-    if len(self._current_batch) >= self.batch_size:
-        self.flush_to_hades()
-    if len(self._current_batch) % 500 == 0:
-        self._check_memory()
-
