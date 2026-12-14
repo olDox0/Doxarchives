@@ -670,7 +670,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 ### 12.3. Fases UP
 
-**UP-0 — Inventário** <badge color="success">Concluído</badge>
+**UP-0 — Inventário (concluído)**
 
 - [x] Inspecionar a estrutura atual do projeto e identificar o que constitui uma instalação executável.
 - [x] Separar código, recursos distribuíveis, configurações, dependências e dados operacionais.
@@ -680,7 +680,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Saída:** inventário de inclusão/exclusão registrado na seção 12.2. O aplicador deverá proteger `data/` integralmente. Permanecem como pontos de confirmação durante a implementação: validar a lista final de recursos GUI e conferir os destinos efetivos de instalação em cada plataforma.
 
-**UP-1 — Contrato do pacote** <badge color="success">Definido</badge>
+**UP-1 — Contrato do pacote (definido)**
 
 - [x] Definir formato e estrutura do pacote: ZIP v1.
 - [x] Definir manifesto versionado: `thotharchive.update/v1`.
