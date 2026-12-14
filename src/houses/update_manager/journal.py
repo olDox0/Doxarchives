@@ -64,6 +64,8 @@ class TransactionJournal:
         if not isinstance(transaction_id, str) or not _TX_ID.fullmatch(transaction_id) or transaction_id in {".", ".."}:
             raise UpdateError(E_ROLLBACK, "Identificador de transação inválido.")
         root_path = Path(root).resolve()
+        if not root_path.is_dir():
+            raise UpdateError(E_IO, f"Raiz do projeto não existe ou não é diretório: {root_path}")
         journal = cls(root_path, transaction_id, {
             "journal_format": "thotharchive.transaction/v1",
             "transaction_id": transaction_id,
@@ -79,8 +81,16 @@ class TransactionJournal:
         return journal
 
     def _check_location(self) -> None:
+        current = self.root
+        for part in (".thoth-update", "transactions", self.transaction_id):
+            current = current / part
+            if current.is_symlink():
+                raise UpdateError(E_ROLLBACK, "Symlink não permitido no caminho do journal.")
         try:
-            self.directory.resolve(strict=False).relative_to(self.root)
+            resolved = self.directory.resolve(strict=False)
+            resolved.relative_to(self.root)
+            if resolved != self.directory:
+                raise ValueError("caminho resolvido difere do caminho esperado")
         except ValueError as exc:
             raise UpdateError(E_ROLLBACK, "Diretório do journal escapa da raiz do projeto.") from exc
 
