@@ -1,0 +1,77 @@
+"""Política de caminhos do pacote: allowlist e proteção de dados."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path, PurePosixPath
+
+from .errors import E_PATH, E_PROTECTED, UpdateError
+
+ALLOWED_ROOTS = frozenset({"src", "utils", "thirdparty"})
+ALLOWED_FILES = frozenset(
+    {"thoth_cli.py", "pyproject.toml", "requirements.txt", "metalcraft.toml"}
+)
+PROTECTED_PARTS = frozenset(
+    {"data", ".git", ".venv", "venv", ".doxoade", ".thoth-update", "__pycache__"}
+)
+PROTECTED_SUFFIXES = (
+    ".db", ".db-shm", ".db-wal", ".db-journal", ".sqlite", ".sqlite3",
+    ".sqlite-shm", ".sqlite-wal", ".sqlite-journal", ".zim", ".zdict",
+    ".ptst", ".log", ".pyc",
+)
+_WINDOWS_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$", re.I)
+_INVALID_WINDOWS = set('<>:"|?*')
+
+
+def normalize_package_path(value: str) -> str:
+    """Valida e devolve caminho relativo POSIX canônico, sem acessar o disco."""
+    if not isinstance(value, str) or not value or "\x00" in value:
+        raise UpdateError(E_PATH, "Caminho ausente ou inválido.")
+    if "\\" in value or value.startswith("/") or re.match(r"^[a-zA-Z]:", value):
+        raise UpdateError(E_PATH, f"Caminho absoluto ou separador ambíguo: {value!r}")
+
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise UpdateError(E_PATH, f"Componente de caminho inválido: {value!r}")
+
+    for part in parts:
+        if part.endswith((".", " ")) or any(ch in _INVALID_WINDOWS or ord(ch) < 32 for ch in part):
+            raise UpdateError(E_PATH, f"Nome incompatível com Windows: {value!r}")
+        if _WINDOWS_RESERVED.match(part):
+            raise UpdateError(E_PATH, f"Nome reservado no Windows: {value!r}")
+
+    canonical = PurePosixPath(*parts).as_posix()
+    folded_parts = {part.casefold() for part in parts}
+    if folded_parts & PROTECTED_PARTS:
+        raise UpdateError(E_PROTECTED, f"Destino protegido: {value!r}")
+    if canonical.casefold().endswith(tuple(s.casefold() for s in PROTECTED_SUFFIXES)):
+        raise UpdateError(E_PROTECTED, f"Tipo de arquivo protegido: {value!r}")
+
+    top = parts[0].casefold()
+    if top not in ALLOWED_ROOTS and canonical.casefold() not in ALLOWED_FILES:
+        raise UpdateError(E_PATH, f"Destino fora da allowlist: {value!r}")
+    return canonical
+
+
+def resolve_package_target(root: Path, relative_path: str) -> Path:
+    """Resolve um destino autorizado e confirma que continua dentro da raiz."""
+    normalized = normalize_package_path(relative_path)
+    root_resolved = Path(root).resolve()
+    target = root_resolved.joinpath(*normalized.split("/"))
+    try:
+        target.resolve(strict=False).relative_to(root_resolved)
+    except ValueError as exc:
+        raise UpdateError(E_PATH, f"Destino escapa da raiz: {relative_path!r}") from exc
+    return target
+
+
+def validate_unique_paths(paths: list[str]) -> list[str]:
+    """Normaliza caminhos e rejeita colisões ignorando caixa (Windows)."""
+    normalized = [normalize_package_path(path) for path in paths]
+    seen: set[str] = set()
+    for path in normalized:
+        key = path.casefold()
+        if key in seen:
+            raise UpdateError(E_PATH, f"Caminho duplicado ou colisão de caixa: {path!r}")
+        seen.add(key)
+    return normalized
