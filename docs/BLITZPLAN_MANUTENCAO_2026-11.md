@@ -256,3 +256,326 @@ Durante a GUI, executar pesquisas e abrir ao menos um artigo; guardar o log comp
 ## 10. Critério para iniciar a Fase 1
 
 A Fase 1 só começa depois da revisão conjunta do relatório da Fase 0. A autorização geral para manutenção não elimina a exigência de evidência, revisão de diff e preservação dos dados. Nenhum patch funcional está incluído neste commit de planejamento.
+
+---
+
+## 11. Frente arquitetural — Gerenciamento centralizado de recursos de compressão
+
+**Status:** Planejamento aprovado; implementação ainda não iniciada nesta frente.  
+**Prioridade:** P1 — integridade, codec e compressão (extensão da Fase 4).  
+**Branch de trabalho:** `amaranth`.
+
+### 11.1. Objetivo
+
+Criar uma camada central para descobrir, resolver, validar, carregar, reutilizar, invalidar e liberar os recursos utilizados na compressão e descompressão de cada banco.
+
+O princípio arquitetural é: **o banco define o perfil; o gerenciador administra os recursos; o contexto isola os recursos carregados; os consumidores apenas utilizam os serviços disponibilizados.**
+
+A centralização segue a motivação observada no DNM do Doxoade: evitar que vários módulos implementem separadamente políticas de descoberta e gerenciamento de dependências. O gerenciador não deverá implementar os algoritmos de compressão.
+
+### 11.2. Problema que motiva a frente
+
+A inspeção e os testes realizados identificaram responsabilidades distribuídas:
+
+- `HadesIndexerV8` carregava seu PatternStore diretamente.
+- `NexusSearcher` possuía lógica própria para localizar dicionários Zstandard.
+- `pattern_codec.py` utilizava um singleton global como caminho normal para obter o PatternStore.
+- Os handlers da GUI não associavam explicitamente um PatternStore próprio a cada banco.
+- A seleção automática do primeiro arquivo `.zdict` encontrado não garantia correspondência com o banco.
+- A resolução baseada no diretório de execução tornava o resultado dependente do modo como o programa era iniciado.
+
+Esse desenho não oferece isolamento suficiente para abrir e consultar bancos com perfis de compressão distintos simultaneamente.
+
+### 11.3. Princípios e invariantes
+
+1. **Isolamento por banco:** cada banco terá um contexto próprio. Um contexto não poderá utilizar acidentalmente o PatternStore de outro banco.
+2. **Responsabilidade centralizada:** indexador, pesquisa, pipeline e GUI não procurarão nem escolherão recursos por conta própria.
+3. **Associação explícita:** dicionário, compressor, descompressor e PatternStore serão disponibilizados pelo contexto correspondente.
+4. **Resolução determinística:** caminhos não dependerão do diretório de execução do processo.
+5. **Integridade verificável:** recursos serão validados por existência, formato esperado e SHA-256.
+6. **Falhas explícitas:** ausência, incompatibilidade ou divergência de hash deverá produzir diagnóstico identificável; não haverá fallback silencioso para outro recurso.
+7. **Compatibilidade controlada:** bancos legados terão adaptador explícito. Ausência de metadados não autoriza escolher arbitrariamente o primeiro `.zdict`.
+8. **Ciclo de vida definido:** carregamento, cache, invalidação e liberação serão responsabilidades do gerenciador/contexto.
+9. **Preservação:** nenhuma migração ou reindexação de banco real fará parte dos testes desta frente.
+
+### 11.4. Módulos previstos
+
+Diretório: `src/houses/thoth_engine/`.
+
+| Módulo | Responsabilidade |
+|---|---|
+| `compression_manager.py` | Descoberta, resolução, validação, carregamento, cache, invalidação e liberação dos recursos. |
+| `compression_context.py` | Contexto isolado de recursos carregados para um banco. |
+| `compression_metadata.py` | Leitura, gravação e validação do perfil persistido. |
+| `pattern_codec.py` | Codificação e decodificação utilizando recursos explicitamente recebidos. |
+| `pattern_store.py` | Persistência e aplicação dos padrões HTML. |
+| `zstd_vector_compressor.py` | Implementação existente do compressor com dicionário; integração via contexto, sem duplicar sua responsabilidade. |
+
+Os nomes e as interfaces finais deverão respeitar os módulos existentes e ser confirmados antes de criar arquivos redundantes.
+
+### 11.5. Perfil de compressão por banco
+
+Proposta inicial de tabela:
+
+```sql
+CREATE TABLE compression_profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    schema_version INTEGER NOT NULL,
+    codec_name TEXT NOT NULL,
+    dict_relpath TEXT,
+    dict_sha256 TEXT,
+    pattern_relpath TEXT,
+    pattern_sha256 TEXT
+);
+```
+
+O registro único representa o perfil ativo do banco na primeira versão. O esquema definitivo deverá ser compatibilizado com o schema atual e sua estratégia de versionamento antes de qualquer migração.
+
+**Caminhos:** os recursos serão registrados por caminhos relativos ao diretório-base do banco, com separadores `/`. Exemplo:
+
+```text
+data/
+├── thoth.db
+├── dicts/
+│   └── thoth_dictionary.zdict
+└── thoth_patterns.ptst
+```
+
+Perfil correspondente:
+
+```text
+dict_relpath    = dicts/thoth_dictionary.zdict
+pattern_relpath = thoth_patterns.ptst
+```
+
+Os caminhos absolutos serão derivados somente em runtime. A primeira versão restringirá os recursos à pasta-base permitida do banco. Caminhos absolutos não autorizados, tentativa de escape por `..` e escapes por links simbólicos deverão ser rejeitados. Suporte a raízes externas poderá ser projetado posteriormente por configuração explícita.
+
+**Integridade:** o SHA-256 de cada recurso será calculado e comparado ao valor registrado antes do uso. Divergência deverá bloquear o carregamento daquele perfil, sem substituição automática.
+
+**Observação de escopo:** a tabela representa uma extensão versionada do schema, apesar de alterações no formato do banco estarem fora do escopo geral inicial deste Blitzplan. Portanto, a extensão só será implementada após inspeção do schema real, definição da versão, teste em banco temporário e plano de reversão. Não haverá alteração automática de bancos existentes.
+
+### 11.6. Interfaces conceituais
+
+Gerenciador:
+
+```python
+class CompressionResourceManager:
+    def resolve_database(self, db_path):
+        ...
+
+    def load_context(self, db_path):
+        ...
+
+    def create_profile(self, db_path, dict_path=None, pattern_path=None):
+        ...
+
+    def validate_profile(self, db_path):
+        ...
+
+    def release(self, db_path=None):
+        ...
+```
+
+Contexto:
+
+```python
+class CompressionContext:
+    def compress_text(self, text):
+        ...
+
+    def compress_html(self, html):
+        ...
+
+    def decompress_blob(self, blob):
+        ...
+
+    def get_metadata(self):
+        ...
+
+    def close(self):
+        ...
+```
+
+As assinaturas são contratos conceituais, não código autorizado para implementação literal. Antes do patch, deverão ser examinadas as interfaces concretas do compressor, PatternStore, indexador e pesquisador. O cache deverá considerar identidade do banco e identidade/integridade do perfil, sem reutilizar contexto incompatível.
+
+### 11.7. Integração prevista
+
+**HadesIndexerV8:** receberá um contexto e usará o PatternStore associado ao banco para comprimir HTML. O texto limpo continuará alimentando o índice textual/FTS.
+
+**StrapPipeline:** obterá o contexto correspondente antes de iniciar a indexação e o encaminhará ao indexador.
+
+**NexusSearcher:** receberá o contexto do banco consultado e utilizará seus recursos para descompressão. Não fará descoberta independente de dicionários.
+
+**Benzaiten GUI / handlers:** cada banco aberto terá seu próprio contexto e seus próprios handlers associados. Fechar o banco deverá liberar o contexto correspondente, respeitando referências ainda em uso.
+
+Fluxo esperado:
+
+```text
+CLI / GUI / Pipeline
+        |
+        v
+CompressionResourceManager
+        |
+        v
+CompressionContext (por banco)
+        |
+        +---- Dicionário Zstandard
+        +---- Compressor / Descompressor
+        +---- PatternStore
+        |
+        v
+Codec e consumidores
+```
+
+### 11.8. Compatibilidade com bancos e blobs existentes
+
+Serão distinguidas três situações:
+
+- **Perfil válido:** carregar exclusivamente os recursos declarados e validados.
+- **Perfil ausente:** reconhecer banco legado e utilizar adaptador explícito, após identificar seus recursos com evidência. Não escolher arquivos por ordem de diretório.
+- **Perfil inválido:** interromper a operação com diagnóstico específico; não substituir recursos silenciosamente.
+
+A leitura deverá preservar compatibilidade com:
+
+- blobs Zstandard puros;
+- blobs com flag legado;
+- blobs com flag de PatternStore.
+
+A migração de bancos legados será operação separada, explícita, testada em cópia e reversível. Não será misturada ao carregamento normal.
+
+### 11.9. Fases de implementação — RIT específico
+
+**CR-0 — Preservação e baseline**
+
+- [ ] Confirmar branch, commit e estado do working tree.
+- [ ] Revisar o schema atual e os módulos de compressão no commit de trabalho.
+- [ ] Confirmar os testes focados existentes.
+- [ ] Garantir que todos os novos testes usem bancos e recursos temporários.
+- [ ] Registrar os formatos de blob e os caminhos legados observados.
+- [ ] Não alterar dados operacionais.
+
+**CR-1 — Metadados**
+
+- [ ] Definir versão e contrato do perfil.
+- [ ] Implementar leitura/gravação em banco temporário.
+- [ ] Validar campos, caminhos, formato e hashes.
+- [ ] Testar perfil válido, ausente, incompleto, incompatível e com hash divergente.
+- [ ] Definir estratégia de reversão antes de qualquer migração real.
+
+**CR-2 — CompressionContext**
+
+- [ ] Implementar contexto isolado por banco.
+- [ ] Associar dicionário, compressor, descompressor e PatternStore.
+- [ ] Definir fechamento e liberação.
+- [ ] Testar contextos sem recursos opcionais, com PatternStore e com dicionário.
+
+**CR-3 — CompressionResourceManager**
+
+- [ ] Implementar resolução determinística.
+- [ ] Implementar carregamento a partir do perfil.
+- [ ] Implementar cache com chave de identidade/integridade.
+- [ ] Implementar invalidação e liberação.
+- [ ] Rejeitar caminhos inseguros e recursos alterados.
+- [ ] Provar que não há seleção arbitrária de arquivos.
+
+**CR-4 — Indexador e pipeline**
+
+- [ ] Adaptar `HadesIndexerV8` para receber contexto.
+- [ ] Remover descoberta/carregamento duplicado do indexador.
+- [ ] Adaptar `StrapPipeline` para obter e encaminhar o contexto.
+- [ ] Verificar compressão de HTML e preservação do texto FTS.
+
+**CR-5 — Pesquisa e GUI**
+
+- [ ] Adaptar `NexusSearcher` para receber contexto.
+- [ ] Adaptar `make_handlers` e `ThothWindow`.
+- [ ] Associar um contexto a cada banco aberto.
+- [ ] Testar abertura, uso intercalado e fechamento de múltiplos bancos.
+
+**CR-6 — Compatibilidade e consolidação**
+
+- [ ] Testar blobs puros, legados e PatternStore.
+- [ ] Testar leitura de bancos sem perfil por adaptador explícito.
+- [ ] Eliminar singleton global do fluxo normal.
+- [ ] Revisar exceções e diagnósticos.
+- [ ] Executar regressão focada e revisar diff.
+- [ ] Documentar limitações restantes e procedimento de migração, se necessário.
+
+### 11.10. Teste fundamental de isolamento
+
+Criar dois bancos temporários com PatternStores distintos:
+
+```text
+temp/
+├── banco_a/
+│   ├── banco_a.db
+│   └── thoth_patterns.ptst
+└── banco_b/
+    ├── banco_b.db
+    └── thoth_patterns.ptst
+```
+
+Procedimento:
+
+1. Carregar o contexto A e o contexto B.
+2. Codificar HTML com A e com B.
+3. Alternar operações entre os dois contextos.
+4. Descomprimir cada blob com o contexto correspondente.
+5. Confirmar igualdade byte a byte do conteúdo recuperado.
+6. Verificar que a operação em A não modifica o estado de B.
+7. Tentar usar o contexto incorreto e verificar rejeição quando a incompatibilidade puder ser detectada pelo perfil, hash ou formato.
+8. Repetir o princípio com dicionários Zstandard diferentes.
+
+O teste não deverá depender de arquivos de `data/` nem de bancos reais.
+
+### 11.11. Matriz mínima de regressão
+
+| ID | Caso | Critério |
+|---|---|---|
+| CR-T01 | Perfil válido | Recursos corretos carregados. |
+| CR-T02 | Perfil ausente | Caminho legado explícito; sem seleção arbitrária. |
+| CR-T03 | Hash divergente | Carregamento bloqueado e erro identificável. |
+| CR-T04 | Caminho inseguro | Rejeição sem acesso fora da raiz permitida. |
+| CR-T05 | Dois PatternStores | Round-trip independente por banco. |
+| CR-T06 | Dois dicionários | Compressão/descompressão com o dicionário correspondente. |
+| CR-T07 | Operações intercaladas | Nenhuma contaminação entre contextos. |
+| CR-T08 | Cache | Reutilização apenas quando identidade e perfil coincidirem. |
+| CR-T09 | Invalidação | Recurso alterado não permanece válido no cache. |
+| CR-T10 | Liberação | Contexto fechado não continua disponível para uso. |
+| CR-T11 | Blob puro/legado | Leitura preservada conforme contrato. |
+| CR-T12 | GUI multibanco | Cada banco usa seu contexto e seus handlers. |
+
+### 11.12. Critérios de aceitação
+
+A frente será considerada concluída quando:
+
+1. Cada banco tiver um perfil identificável ou um caminho legado explícito.
+2. Cada contexto carregar somente os recursos correspondentes ao banco.
+3. A resolução não depender do diretório de execução.
+4. Recursos forem validados antes do uso.
+5. O cache não compartilhar recursos incompatíveis.
+6. Indexador e pesquisador utilizarem o contexto recebido.
+7. A GUI mantiver bancos simultâneos com perfis distintos.
+8. Os formatos legados previstos continuarem legíveis.
+9. A suíte focada passar em ambiente temporário.
+10. Nenhum dado real tiver sido modificado durante os testes.
+
+### 11.13. Fora do escopo desta frente
+
+- Compressão distribuída entre máquinas.
+- Repositório externo compartilhado de recursos.
+- Histórico de múltiplos perfis por artigo.
+- Migração automática em massa de bancos existentes.
+- Treinamento automático de dicionários.
+- Alteração do algoritmo de descoberta de padrões.
+- Substituição do Zstandard.
+
+Esses itens poderão ser avaliados após estabilização do gerenciador.
+
+### 11.14. Regra de execução
+
+Cada alteração seguirá: **inspeção → hipótese registrada → patch mínimo → teste focado → regressão → revisão de diff**.
+
+A implementação começará pelo teste de isolamento e pelo núcleo de metadados/contexto/gerenciador. A integração com indexador, pesquisador e GUI ocorrerá somente depois que o núcleo demonstrar isolamento em bancos temporários.
+
+Nenhum patch funcional ou migração de banco está autorizado por esta seção de planejamento. A autorização de implementação deverá ocorrer por etapa, após revisão das evidências e do diff.
