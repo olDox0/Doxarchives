@@ -12,12 +12,12 @@ ALLOWED_FILES = frozenset(
     {"thoth_cli.py", "pyproject.toml", "requirements.txt", "metalcraft.toml"}
 )
 PROTECTED_PARTS = frozenset(
-    {"data", ".git", ".venv", "venv", ".doxoade", ".thoth-update", "__pycache__", ".cache", ".pytest_cache", "logs", "telemetry"}
+    {"data", ".git", ".venv", "venv", ".doxoade", ".doxoade_cache", ".thoth-update", "__pycache__", ".cache", ".pytest_cache", "tests", "experiments", "build", "dist", "logs", "telemetry", "recovery_zone", "regression_tests", "pytest_temp_dir"}
 )
 PROTECTED_SUFFIXES = (
     ".db", ".db-shm", ".db-wal", ".db-journal", ".sqlite", ".sqlite3",
     ".sqlite-shm", ".sqlite-wal", ".sqlite-journal", ".zim", ".zdict",
-    ".ptst", ".log", ".jsonl", ".nxa", ".cache", ".pyc",
+    ".ptst", ".log", ".jsonl", ".nxa", ".cache", ".pyc", ".exe", ".dll", ".pyd", ".so", ".dylib", ".o", ".obj",
 )
 _WINDOWS_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$", re.I)
 _INVALID_WINDOWS = set('<>:"|?*')
@@ -78,9 +78,37 @@ def resolve_package_target(root: Path, relative_path: str) -> Path:
     return target
 
 
+def validate_package_file_path(value: str) -> str:
+    """Valida caminho e tipo de arquivo permitido no pacote ZIP v1.
+
+    Esta é a política autoritativa usada pelo parser do manifesto e pelo
+    gerador. O aplicador nunca confia apenas no fato de o ZIP ter sido gerado
+    pela ferramenta oficial.
+    """
+    normalized = normalize_package_path(value)
+    parts = normalized.split("/")
+    folded = [part.casefold() for part in parts]
+
+    if "autopilot.py" in folded or folded[-1] == "_preview.html":
+        raise UpdateError(E_PATH, f"Arquivo fora do pacote distribuível: {value!r}")
+
+    suffix = Path(normalized).suffix.casefold()
+    top = folded[0]
+    if top == "src":
+        frontend_prefix = "src/houses/benzaiten_gui/frontend/"
+        allowed = {".html", ".css", ".js"} if normalized.casefold().startswith(frontend_prefix) else {".py", ".pyi", ".c", ".h", ".hpp"}
+    elif top in {"utils", "thirdparty"}:
+        allowed = {".py", ".pyi"}
+    else:
+        allowed = {""}
+    if suffix not in allowed:
+        raise UpdateError(E_PATH, f"Extensão não autorizada para o destino do pacote: {value!r}")
+    return normalized
+
+
 def validate_unique_paths(paths: list[str]) -> list[str]:
     """Normaliza caminhos e rejeita colisões ignorando caixa (Windows)."""
-    normalized = [normalize_package_path(path) for path in paths]
+    normalized = [validate_package_file_path(path) for path in paths]
     seen: set[str] = set()
     for path in normalized:
         key = path.casefold()
