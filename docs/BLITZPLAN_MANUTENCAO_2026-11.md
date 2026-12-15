@@ -858,6 +858,7 @@ A segunda forma só deve ser usada quando o operador revisou os arquivos que ser
 - [x] `rollback` inicia ou repete reversão; transação já revertida é tratada idempotentemente.
 - [x] `recover` aceita somente estados `ROLLING_BACK` e `RECOVERY_REQUIRED`; não retoma aplicação de pacotes.
 - [x] Delegar operações às APIs públicas `rollback_update_transaction()` e `recover_update_transaction()`; lock exclusivo, validação de hashes, backups e proteção contra edições posteriores permanecem no núcleo.
+- [x] Vincular a confirmação ao snapshot completo da inspeção; o journal é relido sob lock e qualquer mudança de estado/histórico/plano após a confirmação aborta a operação.
 - [x] Adicionar autotestes em projetos temporários para cancelamento, rollback confirmado, idempotência, conflito pós-atualização, estado `RECOVERY_REQUIRED`, recover cancelado e retomada após resolução do conflito.
 
 **Uso:**
