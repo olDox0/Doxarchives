@@ -15,9 +15,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from utils.doxcolors import Fore, Style
-from src.houses.update_manager.cli_support import read_project_version
+from src.houses.update_manager.cli_support import read_cli_version
 
-CLI_VERSION = read_project_version(PROJECT_ROOT)
+CLI_VERSION = read_cli_version(PROJECT_ROOT)
 
 
 @click.group()
