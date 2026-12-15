@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada e validada localmente no Windows/Python 3.12.4; UP-6D implementada na branch de trabalho, aguardando validação local; UP-6E pendente.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada e validada localmente no Windows/Python 3.12.4; UP-6D implementada e validada localmente no Windows/Python 3.12.4; UP-6E implementada na branch de trabalho, aguardando validação local.
 
 ---
 
@@ -848,7 +848,7 @@ A segunda forma só deve ser usada quando o operador revisou os arquivos que ser
 **Limites:** UP-6C não implementa comandos de rollback/recover na CLI; isso pertence à UP-6D. A validação local no Windows/Python 3.12.4 passou: `compileall`, `cli_selftest.py`, suíte integrada UP-2–UP-6C e ajuda do comando `update apply`.
 
 
-**UP-6D — Rollback e recover (implementada; validação local pendente)**
+**UP-6D — Rollback e recover (concluída e validada localmente)**
 
 - [x] Expor `inspect_update_transaction()` como API pública somente leitura; valida formato, identidade, histórico e plano persistido do journal.
 - [x] Registrar `update rollback TRANSACTION_ID --root ROOT`.
@@ -870,12 +870,23 @@ thotharch update recover TRANSACTION_ID --root .
 
 `recover` retoma exclusivamente um rollback interrompido. Não retoma nem reinicia a aplicação de um pacote. O journal e os backups não são apagados após a conclusão.
 
-**Limites:** UP-6D não adiciona listagem automática de transações nem limpeza de backups/journals. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+**Limites:** UP-6D não adiciona listagem automática de transações nem limpeza de backups/journals. Validação local concluída no Windows/Python 3.12.4: compilação, 10 testes CLI, suíte integrada UP-2–UP-6D e ajuda de rollback/recover passaram. Foram usados somente projetos temporários; nenhuma instalação real foi revertida.
 
 
-**UP-6E — Consolidação e documentação operacional:** pendente.
+**UP-6E — Consolidação e documentação operacional (implementada; validação local pendente)**
 
-**Saída:** UP-6A, UP-6B e UP-6C validadas localmente; UP-6D implementada na branch `feature/update-manager-core` e aguardando validação local no Windows/Python 3.12.4.
+- [x] Consolidar o procedimento operacional de build, validação, aplicação, rollback e recuperação em docs/UPDATE_MANAGER_OPERATIONS.md.
+- [x] Documentar pré-condições, diretórios de transação, preservação de backups/journals, códigos de saída e limitações conhecidas.
+- [x] Documentar a separação entre atualização de código e reprocessamento de bancos.
+- [x] Adicionar teste de integração que importa a CLI real e verifica o registro de update e as ajudas de build/validate/apply/rollback/recover.
+- [x] Ampliar cobertura de código de saída para falha operacional de I/O.
+- [x] Atualizar o status de UP-6D após a validação local fornecida pelo mantenedor.
+
+**Validação local pendente:** executar os comandos de autoteste após atualizar a branch. Os testes adicionais são isolados em diretórios temporários; não aplicar pacote em instalação real.
+
+**Saída:** consolidação e documentação operacional implementadas na branch feature/update-manager-core; aguardando validação local no Windows/Python 3.12.4.
+
+**Saída geral de UP-6:** UP-6A, UP-6B, UP-6C e UP-6D validadas localmente; UP-6E implementada e aguardando validação local.
 
 ### 12.4. Autotestes internos durante UP
 

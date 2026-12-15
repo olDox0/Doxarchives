@@ -1,4 +1,4 @@
-"""Autotestes da CLI UP-6B–UP-6D; todos os projetos e pacotes são temporários."""
+"""Autotestes da CLI UP-6B–UP-6E; todos os projetos e pacotes são temporários."""
 
 from __future__ import annotations
 
@@ -56,6 +56,20 @@ def _build(runner: CliRunner, root: Path, archive: Path):
 def run_cli_self_tests() -> dict[str, str]:
     results: dict[str, str] = {}
     runner = CliRunner()
+
+    # Verifica o registro real do grupo update na CLI de produção e as ajudas.
+    from thoth_cli import cli as root_cli
+
+    root_help = runner.invoke(root_cli, ["--help"])
+    assert root_help.exit_code == 0, root_help.output + repr(root_help.exception)
+    assert "update" in root_help.output
+    update_help = runner.invoke(root_cli, ["update", "--help"])
+    assert update_help.exit_code == 0, update_help.output + repr(update_help.exception)
+    for command in ("build", "validate", "apply", "rollback", "recover"):
+        help_result = runner.invoke(root_cli, ["update", command, "--help"])
+        assert help_result.exit_code == 0, help_result.output + repr(help_result.exception)
+        assert "--root" in help_result.output
+    results["cli_registration_and_help"] = "OK"
 
     with tempfile.TemporaryDirectory(prefix="thoth-up6b-build-") as temp:
         base = Path(temp)
@@ -150,6 +164,14 @@ def run_cli_self_tests() -> dict[str, str]:
             ["validate", str(bad_archive), "--root", str(valid_root)],
         )
         assert malformed.exit_code == 3, malformed.output + repr(malformed.exception)
+
+        directory_archive = base / "directory-not-zip"
+        directory_archive.mkdir()
+        io_failure = runner.invoke(
+            update_group,
+            ["validate", str(directory_archive), "--root", str(valid_root)],
+        )
+        assert io_failure.exit_code == 5, io_failure.output + repr(io_failure.exception)
 
         missing_options = runner.invoke(update_group, ["build"])
         assert missing_options.exit_code == 2

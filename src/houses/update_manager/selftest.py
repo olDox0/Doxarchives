@@ -1,4 +1,4 @@
-"""Autotestes integrados UP-2–UP-6D; usam somente diretórios temporários."""
+"""Autotestes integrados UP-2–UP-6E; usam somente diretórios temporários."""
 
 from __future__ import annotations
 

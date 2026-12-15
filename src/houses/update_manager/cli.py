@@ -1,4 +1,4 @@
-"""Interface Click para build, validate, apply, rollback e recover (UP-6B–UP-6D)."""
+"""Interface Click para build, validate, apply, rollback e recover (UP-6B–UP-6E)."""
 
 from __future__ import annotations
 
