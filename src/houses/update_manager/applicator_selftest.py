@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from .applicator import apply_update_package, validate_update_package
+from .applicator import apply_update_package, validate_update_package, _version_tuple, _compare_versions, _satisfies_version
 from .errors import UpdateError
 
 
@@ -175,6 +175,40 @@ def run_applicator_self_tests() -> dict[str, str]:
         else:
             raise AssertionError("Destino protegido foi aceito")
 
+    # A allowlist do aplicador é independente do gerador oficial.
+    with tempfile.TemporaryDirectory(prefix="thoth-up4-allowlist-") as temp:
+        base = Path(temp)
+        root = base / "project"
+        root.mkdir()
+        (root / "pyproject.toml").write_text(
+            '[project]\\nname = "thotharchive"\\nversion = "1.0.0"\\n',
+            encoding="utf-8",
+        )
+        invalid_paths = (
+            ("src/native/module.dll", "E_PROTECTED"),
+            ("src/native/program.exe", "E_PROTECTED"),
+            ("src/native/module.png", "E_PATH"),
+            ("utils/helper.c", "E_PATH"),
+            ("thirdparty/helper.h", "E_PATH"),
+        )
+        for index, (relative, expected_code) in enumerate(invalid_paths):
+            candidate = base / f"invalid-{index}.zip"
+            _zip(candidate, {relative: b"not-authorized"})
+            try:
+                validate_update_package(candidate, root)
+            except UpdateError as exc:
+                assert exc.code == expected_code, (relative, exc.code)
+            else:
+                raise AssertionError(f"Caminho fora da política foi aceito: {relative}")
+
+    assert _version_tuple("1.0") == _version_tuple("1.0.0")
+    assert _compare_versions(_version_tuple("1.0"), _version_tuple("1.0.0")) == 0
+    assert _satisfies_version("1.0.0", ">=1.0")
+    assert _satisfies_version("1.4.9", "~=1.4.0")
+    assert not _satisfies_version("1.5.0", "~=1.4.0")
+    assert _satisfies_version("1.9.0", "~=1.4")
+    assert not _satisfies_version("2.0.0", "~=1.4")
+
     return {
         "zip_manifest_hash": "OK",
         "preflight_conflicts": "OK",
@@ -185,7 +219,7 @@ def run_applicator_self_tests() -> dict[str, str]:
         "reject_hash_mismatch": "OK",
         "reject_python_mismatch": "OK",
         "reject_protected_target": "OK",
-        "preflight_read_only": "OK",
+        "preflight_read_only": "OK",\n        "shared_path_allowlist": "OK",\n        "numeric_version_semantics": "OK",
     }
 
 
