@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada na branch de trabalho, aguardando validação local; UP-6D implementada na branch de trabalho, aguardando validação local; UP-6E pendente.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada e validada localmente no Windows/Python 3.12.4; UP-6D implementada na branch de trabalho, aguardando validação local; UP-6E pendente.
 
 ---
 
@@ -825,7 +825,7 @@ O caminho de `--out` deve ficar fora da raiz do projeto. `build` exige working t
 **Limites:** UP-6B não aplica pacotes, não executa rollback/recuperação e não instala dependências.
 
 
-**UP-6C — Apply e confirmação (implementada; validação local pendente)**
+**UP-6C — Apply e confirmação (concluída e validada localmente)**
 
 - [x] Registrar `update apply PACOTE.zip --root ROOT` na CLI.
 - [x] Executar preflight completo antes de solicitar confirmação; exibir versões, commit, SHA-256 e plano de arquivos.
@@ -845,7 +845,7 @@ thotharch update apply ..\thotharchive-update.zip --root . --replace-existing
 
 A segunda forma só deve ser usada quando o operador revisou os arquivos que serão substituídos. A CLI não instala dependências, não remove arquivos ausentes do pacote e não executa Kiwix installer. A transação e os backups são preservados para rollback explícito.
 
-**Limites:** UP-6C não implementa comandos de rollback/recover na CLI; isso pertence à UP-6D. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+**Limites:** UP-6C não implementa comandos de rollback/recover na CLI; isso pertence à UP-6D. A validação local no Windows/Python 3.12.4 passou: `compileall`, `cli_selftest.py`, suíte integrada UP-2–UP-6C e ajuda do comando `update apply`.
 
 
 **UP-6D — Rollback e recover (implementada; validação local pendente)**
@@ -875,7 +875,7 @@ thotharch update recover TRANSACTION_ID --root .
 
 **UP-6E — Consolidação e documentação operacional:** pendente.
 
-**Saída:** UP-6A e UP-6B validadas localmente; UP-6C e UP-6D implementadas na branch `feature/update-manager-core` e aguardando validação local no Windows/Python 3.12.4.
+**Saída:** UP-6A, UP-6B e UP-6C validadas localmente; UP-6D implementada na branch `feature/update-manager-core` e aguardando validação local no Windows/Python 3.12.4.
 
 ### 12.4. Autotestes internos durante UP
 
