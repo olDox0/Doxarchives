@@ -22,10 +22,6 @@ def run_generator_self_tests() -> dict[str, str]:
             "src/module.py": "VALUE = 42\n",
             "src/native/kernel.c": "int kernel(void) { return 42; }\n",
             "src/native/include/kernel.h": "int kernel(void);\n",
-            "src/houses/benzaiten_gui/frontend/__init__.py": "",
-            "src/houses/benzaiten_gui/frontend/partials/__init__.py": "",
-            "src/houses/benzaiten_gui/frontend/scripts/__init__.py": "",
-            "src/houses/benzaiten_gui/frontend/styles/__init__.py": "",
             "src/houses/benzaiten_gui/frontend/unapproved_module.py": "SHOULD NOT PACKAGE",
             "src/houses/benzaiten_gui/frontend/index.html": "<html></html>\n",
             "src/houses/benzaiten_gui/frontend/app.js": "console.log('ok')\n",
@@ -53,7 +49,7 @@ def run_generator_self_tests() -> dict[str, str]:
         second = generate_update_package(root, out / "second.zip")
         assert first["archive_sha256"] == second["archive_sha256"]
         assert first["project_version"] == "9.8.7"
-        assert first["file_count"] == 16, first["files"]
+        assert first["file_count"] == 12, first["files"]
         with zipfile.ZipFile(out / "first.zip") as archive:
             names = set(archive.namelist())
             assert "manifest.json" in names
@@ -61,23 +57,12 @@ def run_generator_self_tests() -> dict[str, str]:
             assert "payload/src/houses/benzaiten_gui/frontend/_preview.html" not in names
             assert "payload/src/houses/benzaiten_gui/frontend/unapproved_module.py" not in names
             assert "payload/src/houses/benzaiten_gui/frontend/index.html" in names
-            for package_marker in (
-                "frontend/__init__.py",
-                "frontend/partials/__init__.py",
-                "frontend/scripts/__init__.py",
-                "frontend/styles/__init__.py",
-            ):
-                assert f"payload/src/houses/benzaiten_gui/{package_marker}" in names
+            # ZIP v1 remains readable by the original v1 path policy.
+            assert not any(name.endswith("/__init__.py") and "/frontend/" in name for name in names)
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["project_version"] == "9.8.7"
             manifest_roles = {item["path"]: item["role"] for item in manifest["files"]}
-            for package_marker in (
-                "src/houses/benzaiten_gui/frontend/__init__.py",
-                "src/houses/benzaiten_gui/frontend/partials/__init__.py",
-                "src/houses/benzaiten_gui/frontend/scripts/__init__.py",
-                "src/houses/benzaiten_gui/frontend/styles/__init__.py",
-            ):
-                assert manifest_roles[package_marker] == "python_source"
+            assert manifest_roles["src/houses/benzaiten_gui/frontend/index.html"] == "frontend_asset"
         report = json.loads((out / "first.report.json").read_text(encoding="utf-8"))
         assert report["archive_sha256"] == first["archive_sha256"]
         assert any(x["path"].endswith("_preview.html") for x in report["excluded_files"])

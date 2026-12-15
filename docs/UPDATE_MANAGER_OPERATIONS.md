@@ -25,7 +25,7 @@ Execute a partir de um clone Git com working tree limpa. A raiz de origem deve c
 
 Comando: thotharch update build --root CAMINHO_DO_CLONE --out CAMINHO_EXTERNO/thotharchive-update.zip
 
-O comando exige working tree limpa, lê versão/dependências/commit, inclui somente arquivos rastreados elegíveis pela allowlist, gera ZIP determinístico, valida novamente o pacote e grava relatório JSON ao lado do ZIP. ZIP e relatório devem ficar fora da árvore do projeto. A árvore do frontend distribui HTML/CSS/JavaScript e preserva seus quatro marcadores Python `__init__.py`; outros módulos Python nessa árvore continuam fora da allowlist. `_preview.html` permanece excluído.
+O comando exige working tree limpa, lê versão/dependências/commit, inclui somente arquivos rastreados elegíveis pela allowlist, gera ZIP determinístico, valida novamente o pacote e grava relatório JSON ao lado do ZIP. ZIP e relatório devem ficar fora da árvore do projeto. A árvore do frontend distribui somente HTML/CSS/JavaScript. Os arquivos vazios `__init__.py` não são necessários para o FrontendAssembler, que lê os recursos diretamente do disco, e ficam fora do pacote. A allowlist do formato ZIP v1 é estável: não amplie extensões ou caminhos dentro de v1, pois aplicadores antigos validam o manifesto antes de atualizar seu próprio código. Uma futura ampliação exige um mecanismo de bootstrap/formato novo com compatibilidade explícita. `_preview.html` permanece excluído.
 
 ## 3. Validar antes de aplicar
 
