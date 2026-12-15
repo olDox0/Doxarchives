@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from .applicator import validate_update_package
+from .applicator import apply_update_package, validate_update_package
 from .cli_support import resolve_project_root
 from .errors import (
     E_COMPATIBILITY,
@@ -140,6 +140,78 @@ def validate_command(package_path: Path, root: Path, replace_existing: bool) -> 
         )
     )
     _print_validation_report(report)
+
+
+@update_group.command("apply")
+@click.argument("package_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--root",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    help="Raiz da instalação Thotharchive que será atualizada.",
+)
+@click.option(
+    "--replace-existing",
+    is_flag=True,
+    help="Autoriza substituir arquivos divergentes, mediante confirmação adicional.",
+)
+def apply_command(package_path: Path, root: Path, replace_existing: bool) -> None:
+    """Aplica pacote após preflight e confirmação explícita."""
+    project_root = _run(lambda: resolve_project_root(root))
+    validation = _run(
+        lambda: validate_update_package(
+            package_path,
+            project_root,
+            replace_existing=replace_existing,
+        )
+    )
+
+    click.echo("Preflight concluído. Nenhuma alteração foi realizada ainda.")
+    click.echo(f"  Projeto: {validation['project']}")
+    click.echo(f"  Versão instalada: {validation['current_version'] or 'não identificada'}")
+    click.echo(f"  Versão do pacote: {validation['package_version']}")
+    click.echo(f"  Commit de origem: {validation['source_commit']}")
+    click.echo(f"  SHA-256: {validation['archive_sha256']}")
+    click.echo(
+        "  Plano: "
+        f"criar={validation['create_count']}, "
+        f"substituir={validation['replace_count']}, "
+        f"inalterados={validation['unchanged_count']}"
+    )
+    if validation["external_dependencies"]:
+        click.echo("  Dependências externas (não instaladas):")
+        for item in validation["external_dependencies"]:
+            click.echo(f"    - {item}")
+
+    if validation["replace_count"] and not replace_existing:
+        raise click.ClickException(
+            "O plano contém substituições. Repita com --replace-existing para autorizar "
+            "a substituição e confirme novamente."
+        )
+
+    if not click.confirm("Aplicar este pacote nesta instalação?", default=False):
+        click.echo("Aplicação cancelada; nenhuma alteração foi realizada.")
+        return
+
+    report = _run(
+        lambda: apply_update_package(
+            package_path,
+            project_root,
+            replace_existing=replace_existing,
+            expected_validation=validation,
+        )
+    )
+    click.echo("Atualização aplicada.")
+    click.echo(f"  Estado: {report['state']}")
+    click.echo(f"  Transação: {report['transaction_id']}")
+    click.echo(f"  Journal: {report['journal']}")
+    click.echo(f"  Backups: {report['backup_directory']}")
+    click.echo(
+        "  Arquivos: "
+        f"criados={report['create_count']}, "
+        f"substituídos={report['replace_count']}, "
+        f"inalterados={report['unchanged_count']}"
+    )
 
 
 def register_update_commands(root_group: click.Group) -> None:
