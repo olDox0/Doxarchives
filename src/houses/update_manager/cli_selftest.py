@@ -1,4 +1,4 @@
-"""Autotestes da CLI UP-6B/UP-6D; todos os projetos e pacotes são temporários."""
+"""Autotestes da CLI UP-6B–UP-6D; todos os projetos e pacotes são temporários."""
 
 from __future__ import annotations
 
