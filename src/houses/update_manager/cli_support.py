@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
@@ -93,3 +94,20 @@ def read_project_metadata(root: str | Path) -> dict[str, Any]:
 def read_project_version(root: str | Path) -> str:
     """Obtém a versão exclusivamente de [project].version em pyproject.toml."""
     return str(read_project_metadata(root)["version"])
+
+
+def read_cli_version(project_root: str | Path) -> str:
+    """Lê a versão do checkout; em instalação wheel usa metadata gerada do pyproject."""
+    root = Path(project_root).expanduser()
+    if (root / "pyproject.toml").exists() or (root / "pyproject.toml").is_symlink():
+        return read_project_version(root)
+    try:
+        version = importlib_metadata.version(_PROJECT_NAME)
+    except importlib_metadata.PackageNotFoundError as exc:
+        raise UpdateError(
+            E_COMPATIBILITY,
+            "Não foi possível determinar a versão: pyproject.toml ausente e distribuição thotharchive não instalada.",
+        ) from exc
+    if not isinstance(version, str) or not _NUMERIC_VERSION.fullmatch(version):
+        raise UpdateError(E_COMPATIBILITY, f"Versão instalada não suportada: {version!r}")
+    return version
