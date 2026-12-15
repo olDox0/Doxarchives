@@ -100,11 +100,14 @@ def validate_package_file_path(value: str) -> str:
     top = folded[0]
     if top == "src":
         frontend_prefix = "src/houses/benzaiten_gui/frontend/"
-        allowed = (
-            {".html", ".css", ".js"}
-            if normalized.casefold().startswith(frontend_prefix)
-            else {".py", ".pyi", ".c", ".h", ".hpp"}
-        )
+        if normalized.casefold().startswith(frontend_prefix):
+            # Preserva os marcadores de pacote Python vazios do frontend,
+            # sem abrir a allowlist para outros módulos Python nessa árvore.
+            allowed = {".html", ".css", ".js"}
+            if suffix == ".py" and Path(normalized).name.casefold() == "__init__.py":
+                allowed.add(".py")
+        else:
+            allowed = {".py", ".pyi", ".c", ".h", ".hpp"}
     elif top in {"utils", "thirdparty"}:
         allowed = {".py", ".pyi"}
     elif normalized.casefold() in ALLOWED_FILES:
