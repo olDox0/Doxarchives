@@ -76,6 +76,7 @@ def _compare_versions(left: tuple[int, ...], right: tuple[int, ...]) -> int:
 
 def _satisfies_version(version: str, specification: str) -> bool:
     current = _version_tuple(version)
+    current_parts = tuple(int(part) for part in version.split("."))
     if not specification:
         return True
     for clause in specification.split(","):
@@ -90,7 +91,7 @@ def _satisfies_version(version: str, specification: str) -> bool:
         if wildcard and operator not in {"==", "!="}:
             raise ValueError(f"wildcard inválido: {clause!r}")
         if wildcard:
-            equal = current[:len(required)] == required
+            equal = current_parts[:len(required_parts)] == required_parts
             passed = equal if operator == "==" else not equal
         elif operator == "==":
             passed = _compare_versions(current, required) == 0
