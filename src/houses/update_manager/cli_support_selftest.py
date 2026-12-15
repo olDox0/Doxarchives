@@ -13,7 +13,10 @@ from .cli_support import read_cli_version, read_project_metadata, read_project_v
 def _project(root: Path, *, name: str = "thotharchive", version: str = "1.0.0") -> Path:
     root.mkdir(parents=True, exist_ok=True)
     (root / "pyproject.toml").write_text(
-        f'[project]\nname = "{name}"\nversion = "{version}"\n',
+        f'[project]
+name = "{name}"
+version = "{version}"
+',
         encoding="utf-8",
     )
     return root
@@ -33,15 +36,20 @@ def run_cli_support_self_tests() -> dict[str, str]:
         valid = _project(base / "valid")
         resolved = resolve_project_root(valid)
         assert resolved == valid.resolve()
-        assert read_project_version(valid) == "1.0.0"\n        assert read_cli_version(valid) == "1.0.0"
+        assert read_project_version(valid) == "1.0.0"
+        assert read_cli_version(valid) == "1.0.0"
         assert read_project_metadata(valid)["name"] == "thotharchive"
 
-        with patch("src.houses.update_manager.cli_support.importlib_metadata.version", return_value="1.0.0"):\n            assert read_cli_version(base / "installed-site-packages") == "1.0.0"\n\n        _rejects(resolve_project_root, base / "missing")
+        with patch("src.houses.update_manager.cli_support.importlib_metadata.version", return_value="1.0.0"):
+            assert read_cli_version(base / "installed-site-packages") == "1.0.0"
+
+        _rejects(resolve_project_root, base / "missing")
         _rejects(resolve_project_root, _project(base / "wrong-name", name="other"))
         _rejects(resolve_project_root, _project(base / "bad-version", version="v1"))
         malformed = base / "malformed"
         malformed.mkdir()
-        (malformed / "pyproject.toml").write_text("[project\n", encoding="utf-8")
+        (malformed / "pyproject.toml").write_text("[project
+", encoding="utf-8")
         _rejects(resolve_project_root, malformed)
         not_project = base / "file-root"
         not_project.write_text("not a directory", encoding="utf-8")
@@ -62,7 +70,8 @@ def run_cli_support_self_tests() -> dict[str, str]:
 
     return {
         "cli_root_resolution": "OK",
-        "cli_metadata_version": "OK",\n        "cli_installed_metadata_fallback": "OK",
+        "cli_metadata_version": "OK",
+        "cli_installed_metadata_fallback": "OK",
         "cli_reject_invalid_roots": "OK",
         "cli_reject_symlinks": "OK",
     }
