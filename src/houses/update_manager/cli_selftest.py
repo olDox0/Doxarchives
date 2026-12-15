@@ -201,6 +201,7 @@ def run_cli_self_tests() -> dict[str, str]:
         assert applied.exit_code == 0, applied.output + repr(applied.exception)
         assert "Atualização aplicada" in applied.output
         assert "Transação:" in applied.output
+        assert "SUBSTITUIR src/sample.py" in applied.output
         assert target_file.read_text(encoding="utf-8") == "VALUE = 1\n"
         journals = list((target / ".thoth-update" / "transactions").glob("*/journal.json"))
         assert len(journals) == 1
