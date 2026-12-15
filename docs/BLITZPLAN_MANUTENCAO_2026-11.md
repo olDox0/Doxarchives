@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada e validada localmente no Windows/Python 3.12.4; UP-6D implementada e validada localmente no Windows/Python 3.12.4; UP-6E implementada na branch de trabalho, aguardando validação local.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada e validada localmente no Windows/Python 3.12.4; UP-6D implementada e validada localmente no Windows/Python 3.12.4; UP-6E implementada e validada localmente no Windows/Python 3.12.4; UP-6F (endurecimento após revisão) implementada na branch de trabalho, aguardando validação local.
 
 ---
 
@@ -873,7 +873,7 @@ thotharch update recover TRANSACTION_ID --root .
 **Limites:** UP-6D não adiciona listagem automática de transações nem limpeza de backups/journals. Validação local concluída no Windows/Python 3.12.4: compilação, 10 testes CLI, suíte integrada UP-2–UP-6D e ajuda de rollback/recover passaram. Foram usados somente projetos temporários; nenhuma instalação real foi revertida.
 
 
-**UP-6E — Consolidação e documentação operacional (implementada; validação local pendente)**
+**UP-6E — Consolidação e documentação operacional (concluída e validada localmente)**
 
 - [x] Consolidar o procedimento operacional de build, validação, aplicação, rollback e recuperação em docs/UPDATE_MANAGER_OPERATIONS.md.
 - [x] Documentar pré-condições, diretórios de transação, preservação de backups/journals, códigos de saída e limitações conhecidas.
@@ -882,11 +882,31 @@ thotharch update recover TRANSACTION_ID --root .
 - [x] Ampliar cobertura de código de saída para falha operacional de I/O.
 - [x] Atualizar o status de UP-6D após a validação local fornecida pelo mantenedor.
 
-**Validação local pendente:** executar os comandos de autoteste após atualizar a branch. Os testes adicionais são isolados em diretórios temporários; não aplicar pacote em instalação real.
+**Validação local:** no Windows/Python 3.12.4, `git pull`, `compileall`, `cli_selftest.py`, a suíte integrada `selftest.py` e `thotharch update --help` passaram. Os 11 testes CLI e os testes integrados UP-2–UP-6E passaram. Nenhuma instalação real foi atualizada ou revertida.
 
-**Saída:** consolidação e documentação operacional implementadas na branch feature/update-manager-core; aguardando validação local no Windows/Python 3.12.4.
+**Saída:** consolidação e documentação operacional concluídas e validadas localmente no Windows/Python 3.12.4.
 
-**Saída geral de UP-6:** UP-6A, UP-6B, UP-6C e UP-6D validadas localmente; UP-6E implementada e aguardando validação local.
+**UP-6F — Endurecimento após revisão estática (implementada; validação local pendente)**
+
+**Objetivo:** corrigir divergências entre política de geração e aplicação, comparação de versões numéricas e tratamento de journals estruturalmente inválidos, sem ampliar o escopo funcional do Update Manager.
+
+- [x] Centralizar a política de arquivos do pacote v1 em `paths.py`, incluindo extensões e diretórios autorizados/protegidos.
+- [x] Aplicar a mesma política ao parser do manifesto, ao gerador e ao resolvedor de destinos do aplicador/rollback.
+- [x] Rejeitar ZIPs artesanais com binários ou extensões não inventariadas, independentemente do gerador oficial.
+- [x] Normalizar zeros finais na comparação de versões numéricas (`1.0` equivalente a `1.0.0`).
+- [x] Corrigir o limite superior do operador compatível `~=` preservando a precisão da versão declarada.
+- [x] Preservar a precisão dos segmentos em wildcards `==X.Y.*` e `!=X.Y.*`.
+- [x] Validar que todos os registros do plano são objetos antes de calcular sua identidade no journal.
+- [x] Adicionar regressões para extensões não permitidas, arquivos raiz autorizados, comparações/operador `~=`, wildcards e journal malformado.
+- [x] Documentar a política e o escopo de versões numéricas no manual operacional.
+
+**Arquivos principais:** `paths.py`, `manifest.py`, `generator.py`, `applicator.py`, `recovery.py`, `applicator_selftest.py`, `recovery_selftest.py` e `docs/UPDATE_MANAGER_OPERATIONS.md`.
+
+**Limites:** versões PEP 440 com pré-lançamentos, epochs, versões locais e marcadores de dependência continuam fora do escopo; o verificador permanece fail-closed para esses formatos. Não foi executado apply/rollback em instalação real.
+
+**Validação local pendente:** atualizar a branch e executar `compileall`, `applicator_selftest.py`, `recovery_selftest.py` e a suíte integrada `selftest.py` no Windows/Python 3.12.4. Os testes usam somente ZIPs e diretórios temporários.
+
+**Saída geral de UP-6:** UP-6A a UP-6E concluídas e validadas localmente; UP-6F implementada, aguardando validação local.
 
 ### 12.4. Autotestes internos durante UP
 
