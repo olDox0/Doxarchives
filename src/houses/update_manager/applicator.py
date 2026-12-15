@@ -10,8 +10,9 @@ import hashlib
 import importlib.metadata
 import json
 import os
-import shutil
+import re
 import stat
+import sys
 import tempfile
 import uuid
 import zipfile
@@ -57,17 +58,57 @@ class _UpdatePlan:
     current_version: str | None
 
 
-def _version_tools():
-    try:
-        from packaging.requirements import Requirement
-        from packaging.specifiers import SpecifierSet
-        from packaging.version import Version
-        return Requirement, SpecifierSet, Version
-    except ImportError as exc:
-        raise UpdateError(
-            E_DEPENDENCY,
-            "A biblioteca 'packaging' é necessária para verificar versões e dependências.",
-        ) from exc
+def _version_tuple(value: str) -> tuple[int, ...]:
+    if not isinstance(value, str) or not re.fullmatch(r"\d+(?:\.\d+)*", value):
+        raise ValueError(f"versão não suportada pelo verificador mínimo: {value!r}")
+    return tuple(int(part) for part in value.split("."))
+
+
+def _satisfies_version(version: str, specification: str) -> bool:
+    current = _version_tuple(version)
+    if not specification:
+        return True
+    for clause in specification.split(","):
+        clause = clause.strip()
+        match = re.fullmatch(r"(~=|==|!=|>=|<=|>|<)\s*(\d+(?:\.\d+)*)(?:\.\*)?", clause)
+        if not match:
+            raise ValueError(f"restrição de versão não suportada: {clause!r}")
+        operator, required_text = match.group(1), match.group(2)
+        required = _version_tuple(required_text)
+        wildcard = clause.endswith(".*")
+        if wildcard and operator not in {"==", "!="}:
+            raise ValueError(f"wildcard inválido: {clause!r}")
+        if wildcard:
+            equal = current[:len(required)] == required
+            passed = equal if operator == "==" else not equal
+        elif operator == "==":
+            passed = current == required
+        elif operator == "!=":
+            passed = current != required
+        elif operator == ">=":
+            passed = current >= required
+        elif operator == "<=":
+            passed = current <= required
+        elif operator == ">":
+            passed = current > required
+        elif operator == "<":
+            passed = current < required
+        else:
+            upper = required[:-1] + (required[-1] + 1,) if len(required) > 1 else (required[0] + 1,)
+            passed = current >= required and current < upper
+        if not passed:
+            return False
+    return True
+
+
+def _split_requirement(raw: str) -> tuple[str, str]:
+    match = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[A-Za-z0-9_,.-]+\])?(.*)", raw.strip())
+    if not match:
+        raise ValueError(f"dependência não suportada: {raw!r}")
+    name, tail = match.group(1), match.group(2).strip()
+    if tail and not re.fullmatch(r"(?:~=|==|!=|>=|<=|>|<)\s*\d+(?:\.\d+)*(?:\.\*)?(?:\s*,\s*(?:~=|==|!=|>=|<=|>|<)\s*\d+(?:\.\d+)*(?:\.\*)?)*", tail):
+        raise ValueError(f"marcadores ou restrições não suportados: {tail!r}")
+    return name, tail
 
 
 def _read_project_version(root: Path) -> str | None:
@@ -95,16 +136,13 @@ def _read_project_version(root: Path) -> str | None:
 
 
 def _check_runtime_and_version(manifest: UpdateManifest, root: Path) -> str | None:
-    Requirement, SpecifierSet, Version = _version_tools()
     try:
-        required_python = SpecifierSet(manifest.runtime_python)
-        current_python = Version(".".join(map(str, __import__("sys").version_info[:3])))
-        if required_python and current_python not in required_python:
+        if not _satisfies_version(".".join(map(str, sys.version_info[:3])), manifest.runtime_python):
             raise UpdateError(
                 E_COMPATIBILITY,
-                f"Python incompatível: atual {current_python}, requerido {manifest.runtime_python}.",
+                f"Python incompatível: atual {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}, requerido {manifest.runtime_python}.",
             )
-        package_version = Version(manifest.project_version)
+        package_version = _version_tuple(manifest.project_version)
     except UpdateError:
         raise
     except Exception as exc:
@@ -113,7 +151,7 @@ def _check_runtime_and_version(manifest: UpdateManifest, root: Path) -> str | No
     current_version = _read_project_version(root)
     if current_version is not None:
         try:
-            if package_version < Version(current_version):
+            if package_version < _version_tuple(current_version):
                 raise UpdateError(
                     E_COMPATIBILITY,
                     f"Downgrade recusado: instalado {current_version}, pacote {manifest.project_version}.",
@@ -125,14 +163,12 @@ def _check_runtime_and_version(manifest: UpdateManifest, root: Path) -> str | No
 
     for raw_requirement in manifest.python_dependencies:
         try:
-            requirement = Requirement(raw_requirement)
-            if requirement.marker is not None and not requirement.marker.evaluate():
-                continue
-            installed = importlib.metadata.version(requirement.name)
-            if requirement.specifier and Version(installed) not in requirement.specifier:
+            name, specification = _split_requirement(raw_requirement)
+            installed = importlib.metadata.version(name)
+            if not _satisfies_version(installed, specification):
                 raise UpdateError(
                     E_DEPENDENCY,
-                    f"Dependência incompatível: {requirement.name} {installed}; requerido {requirement.specifier}.",
+                    f"Dependência incompatível: {name} {installed}; requerido {specification}.",
                 )
         except importlib.metadata.PackageNotFoundError as exc:
             raise UpdateError(E_DEPENDENCY, f"Dependência Python ausente: {raw_requirement}.") from exc
@@ -141,6 +177,7 @@ def _check_runtime_and_version(manifest: UpdateManifest, root: Path) -> str | No
         except Exception as exc:
             raise UpdateError(E_DEPENDENCY, f"Não foi possível verificar '{raw_requirement}': {exc}") from exc
     return current_version
+
 
 
 def _check_case_collisions(root: Path, relative: str) -> None:
