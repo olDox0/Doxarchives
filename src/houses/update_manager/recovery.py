@@ -43,6 +43,8 @@ def _validate_file_plan(journal: TransactionJournal) -> list[dict[str, Any]]:
             "Journal legado sem plano completo; não é possível provar que todos os arquivos alterados estão registrados.",
         )
     if plan_complete is True:
+        if any(not isinstance(record, dict) for record in records):
+            raise UpdateError(E_ROLLBACK, "Registro de arquivo inválido no journal.")
         plan_count = metadata.get("file_plan_count")
         if isinstance(plan_count, bool) or not isinstance(plan_count, int) or plan_count != len(records):
             raise UpdateError(E_ROLLBACK, "Quantidade de arquivos diverge do plano persistido.")
