@@ -102,9 +102,18 @@ class TransactionJournal:
         events = data.get("events")
         if not isinstance(events, list) or not events:
             raise UpdateError(E_ROLLBACK, "Histórico de eventos do journal inválido.")
-        if any(not isinstance(event, dict) or event.get("state") not in STATES for event in events):
-            raise UpdateError(E_ROLLBACK, "Evento inválido no histórico do journal.")
-        if events[-1].get("state") != data["state"]:
+        previous_state = None
+        for event in events:
+            if not isinstance(event, dict) or event.get("state") not in STATES:
+                raise UpdateError(E_ROLLBACK, "Evento inválido no histórico do journal.")
+            event_state = event["state"]
+            if previous_state is None:
+                if event_state != "CREATED":
+                    raise UpdateError(E_ROLLBACK, "Histórico do journal não começa em CREATED.")
+            elif event_state not in _TRANSITIONS[previous_state]:
+                raise UpdateError(E_ROLLBACK, f"Transição inválida no histórico: {previous_state} -> {event_state}.")
+            previous_state = event_state
+        if previous_state != data["state"]:
             raise UpdateError(E_ROLLBACK, "Estado atual diverge do último evento do journal.")
         if not isinstance(data.get("metadata"), dict):
             raise UpdateError(E_ROLLBACK, "Metadados da transação ausentes ou inválidos.")
