@@ -167,6 +167,21 @@ def run_recovery_self_tests() -> dict[str, str]:
         else:
             raise AssertionError("Journal UP-4 incompleto foi aceito para rollback")
 
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-malformed-plan-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        journal_path = Path(applied["journal"])
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        journal["metadata"]["files"][0] = "malformed-record"
+        journal_path.write_text(json.dumps(journal), encoding="utf-8")
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+        else:
+            raise AssertionError("Journal com registro não-objeto foi aceito")
+        assert (root / "src" / "existing.py").read_bytes() == b"updated-content"
+
     return {
         "rollback_replace_and_create": "OK",
         "rollback_idempotent": "OK",
@@ -179,7 +194,7 @@ def run_recovery_self_tests() -> dict[str, str]:
         "reject_tampered_file_plan": "OK",
         "recover_apply_crash_window": "OK",
         "operation_lock": "OK",
-        "reject_legacy_incomplete_journal": "OK",
+        "reject_legacy_incomplete_journal": "OK",\n        "reject_malformed_file_record": "OK",
     }
 
 
