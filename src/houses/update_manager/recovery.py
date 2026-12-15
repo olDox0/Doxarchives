@@ -225,16 +225,37 @@ def _rollback_locked(project_root: str | Path, transaction_id: str) -> dict[str,
     }
 
 
-def rollback_update_transaction(project_root: str | Path, transaction_id: str) -> dict[str, Any]:
-    """Reverte uma transação sob lock exclusivo; repetição segura após interrupção."""
+def rollback_update_transaction(
+    project_root: str | Path,
+    transaction_id: str,
+    *,
+    expected_inspection: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Reverte sob lock; pode exigir correspondência com o journal confirmado pelo operador."""
     root = Path(project_root).resolve()
     with OperationLock(root, f"rollback:{transaction_id}"):
+        if expected_inspection is not None:
+            current = inspect_update_transaction(root, transaction_id)
+            if current != expected_inspection:
+                raise UpdateError(
+                    E_CONFLICT,
+                    "O journal mudou após a confirmação; rollback cancelado. Inspecione novamente.",
+                )
         return _rollback_locked(root, transaction_id)
 
 
-def recover_update_transaction(project_root: str | Path, transaction_id: str) -> dict[str, Any]:
-    """Alias operacional: recupera uma transação interrompida por rollback."""
-    return rollback_update_transaction(project_root, transaction_id)
+def recover_update_transaction(
+    project_root: str | Path,
+    transaction_id: str,
+    *,
+    expected_inspection: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Retoma rollback interrompido sob lock e valida o journal confirmado."""
+    return rollback_update_transaction(
+        project_root,
+        transaction_id,
+        expected_inspection=expected_inspection,
+    )
 
 
 def inspect_update_transaction(project_root: str | Path, transaction_id: str) -> dict[str, Any]:
