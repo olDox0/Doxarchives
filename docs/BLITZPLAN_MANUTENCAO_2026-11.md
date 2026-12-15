@@ -2,11 +2,11 @@
 # docs/BLITZPLAN_MANUTENCAO_2026-11.md
 
 **Projeto:** Thotharchive / Doxarchives  
-**Branch de trabalho:** `amaranth`  
+**Branch de trabalho:** `feature/update-manager-core`  
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2 em andamento (núcleo modular inicial implementado, validação no ambiente-alvo pendente).
+**Estado:** UP-0 concluído; UP-1 definido; UP-2 concluída e validada no Windows/Python 3.12.4; UP-3 implementada, com validação no ambiente-alvo pendente.
 
 ---
 
@@ -198,7 +198,7 @@ Não converter exceção em lista vazia ou sucesso aparente sem registrar status
 
 ## 8. Segurança, reversibilidade e regras de execução
 
-- Branch de trabalho: `amaranth`; não alterar `master`, `main` ou a branch de backup.
+- Branch de trabalho desta frente: `feature/update-manager-core`; não alterar `master`, `main`, `amaranth` ou a branch de backup.
 - Não usar force push.
 - Não apagar, renomear, migrar ou sobrescrever banco original durante diagnóstico.
 - Fazer cópia consistente antes de testes de escrita; registrar tamanho e SHA-256.
@@ -584,7 +584,7 @@ Nenhum patch funcional ou migração de banco está autorizado por esta seção 
 
 ## 12. Frente UP — Pacotes de atualização
 
-**Status:** UP-0 concluído; UP-1 definido e registrado; implementação ainda não iniciada.  
+**Status:** UP-0 concluído; UP-1 definido; UP-2 concluída; UP-3 implementada e em validação.  
 **Objetivo:** construir um fluxo simples para gerar, validar, aplicar e reverter pacotes de atualização do código do Thotharchive/DoxArchives.
 
 ### 12.1. Estratégia e limites
@@ -691,7 +691,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Saída:** contrato especificado na seção 12.2. Implementação funcional permanece pendente de autorização por etapa.
 
-**UP-2 — Núcleo de implementação (em andamento)**
+**UP-2 — Núcleo de implementação (concluído)**
 
 - [x] Implementar os módulos em blocos pequenos, respeitando o contrato.
 - [x] Manter responsabilidades separadas: leitura do manifesto, política de caminhos, integridade, operações atômicas de arquivo e registro de estado.
@@ -701,21 +701,31 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Implementação inicial:** `src/houses/update_manager/` contém leitura estrita do manifesto, validação de caminhos/allowlist, SHA-256, escrita atômica com hash esperado para substituição e journal transacional com transições de estado controladas. Os caminhos de pacote rejeitam destinos protegidos, colisões por diferença de caixa e symlinks; o journal também rejeita symlinks em sua própria árvore.
 
-**Autoteste interno:** `python -m src.houses.update_manager.selftest`. Executado em ambiente isolado com Python 3.13.5; compilação dos módulos também passou. A validação no ambiente de referência (Windows/Python 3.12.4) permanece pendente.
+**Validação no ambiente de referência:** em Windows/Python 3.12.4, `python -m compileall -q src\\houses\\update_manager` e `python -m src.houses.update_manager.selftest` passaram. Resultados: `manifest`, `path_policy`, `sha256`, `file_ops` e `journal` — OK.
 
 **Limites desta entrega:** não lê nem extrai ZIP, não valida o conjunto completo do pacote, não aplica atualizações e não executa rollback. Essas responsabilidades continuam nas fases UP-4 e UP-5; integração à CLI continua em UP-6.
 
-**Saída parcial:** núcleo modular inicial disponível na branch `feature/update-manager-core`; UP-2 só será encerrado após validação no ambiente-alvo e revisão do diff.
+**Saída:** núcleo modular disponível na branch `feature/update-manager-core`; autotestes internos e compilação validados no ambiente Windows de referência.
 
-**UP-3 — Gerador**
+**UP-3 — Gerador (implementação concluída; validação local pendente)**
 
-- [ ] Gerar pacote a partir de uma árvore de projeto definida.
-- [ ] Aplicar regras de inclusão e exclusão.
-- [ ] Criar manifesto e hashes.
-- [ ] Verificar se o pacote gerado contém somente os arquivos autorizados.
-- [ ] Produzir relatório resumido da geração.
+- [x] Gerar pacote ZIP v1 a partir de uma árvore Git definida.
+- [x] Aplicar regras explícitas de inclusão e exclusão.
+- [x] Criar manifesto com versão do `pyproject.toml`, commit Git, runtime, dependências, tamanhos, SHA-256 e papel de cada arquivo.
+- [x] Verificar a estrutura ZIP, o manifesto, os tamanhos e os hashes antes de publicar a saída.
+- [x] Produzir relatório JSON da geração com inventário incluído e excluído.
 
-**Saída:** pacote reproduzível e manifesto correspondente.
+**Implementação:** `src/houses/update_manager/generator.py`, função `generate_update_package(project_root, output_path)`. O pacote contém `manifest.json` e `payload/<caminho-relativo>`; o relatório é gravado ao lado do ZIP como `<nome>.report.json`.
+
+**Política do gerador:** somente arquivos rastreados pelo Git; exige working tree limpa e SHA completo do commit. A allowlist permanece limitada a `src/`, `utils/`, `thirdparty/` e aos quatro arquivos de raiz definidos no contrato. Em `src/`, entram fontes Python/C/headers e, no frontend Benzaiten, HTML/CSS/JS; `utils/` e `thirdparty/` aceitam Python. Symlinks e submódulos são rejeitados. Dados, bancos, ZIM, dicionários, PatternStores, caches, testes, experimentos, binários, `autopilot.py` e `_preview.html` são excluídos. Arquivos individuais acima de 64 MiB e payload total acima de 512 MiB são recusados.
+
+**Reprodutibilidade e integridade:** ordenação estável, timestamps ZIP fixos e compressão determinística; os arquivos são novamente conferidos durante a escrita e o ZIP é reaberto para validar manifesto, tamanho e SHA-256. O relatório identifica cada arquivo elegível excluído e a razão.
+
+**Autotestes:** `generator_selftest.py` constrói um repositório Git sintético em diretório temporário, verifica exclusões, manifesto, relatório e igualdade de SHA-256 entre duas gerações. Não indexa nem acessa bancos reais. A execução no ambiente Python 3.13.5 isolado passou; validação integrada no Windows/Python 3.12.4 permanece pendente.
+
+**Limites:** UP-3 somente gera e inspeciona o próprio pacote. Não lê pacotes externos, não aplica atualizações, não instala dependências, não executa rollback e não integra a CLI. Essas responsabilidades permanecem em UP-4, UP-5 e UP-6.
+
+**Saída:** gerador ZIP v1 e relatório reproduzível disponíveis na branch `feature/update-manager-core`.
 
 **UP-4 — Validador e aplicador**
 
