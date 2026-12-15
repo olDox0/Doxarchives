@@ -12,6 +12,7 @@ from .file_ops import atomic_write_bytes
 from .journal import TransactionJournal
 from .manifest import parse_manifest
 from .paths import normalize_package_path
+from .generator_selftest import run_generator_self_tests
 
 
 def run_self_tests() -> dict[str, str]:
@@ -112,6 +113,7 @@ def run_self_tests() -> dict[str, str]:
                 raise AssertionError("Journal aceitou symlink para data/")
     results["file_ops"] = "OK"
     results["journal"] = "OK"
+    results.update(run_generator_self_tests())
     return results
 
 
