@@ -186,6 +186,7 @@ def run_applicator_self_tests() -> dict[str, str]:
             encoding="utf-8",
         )
         invalid_paths = (
+            ("src/houses/benzaiten_gui/frontend/__init__.py", "E_PATH"),
             ("src/native/module.dll", "E_PROTECTED"),
             ("src/native/program.exe", "E_PROTECTED"),
             ("src/native/module.png", "E_PATH"),
