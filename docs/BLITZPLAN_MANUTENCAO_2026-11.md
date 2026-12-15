@@ -827,7 +827,7 @@ Esses autotestes não substituem a testagem formal TP. Devem ser rápidos, local
 2. Reavaliar `thirdparty/installer.py` e validar releases/artefatos de `kiwix-tools` e `openzim/zim-tools` antes de decidir a integração de `zimdump`.
 3. Resolver a política de configuração local somente para arquivos que venham a ser incluídos; preservar configurações não controladas pelo projeto.
 4. Limites de tamanho do ZIP, expansão total, tamanho por arquivo e quantidade de entradas foram implementados e validados em UP-3/UP-4.
-5. UP-5 implementada; falta validação local no Windows/Python 3.12.4 e revisão do diff consolidado.
+5. UP-5 concluída e validada localmente no Windows/Python 3.12.4; falta a revisão consolidada do diff antes da testagem formal TP.
 6. Confirmar dependências e requisitos externos em cada plataforma alvo; não presumir disponibilidade de WebView2, Doxoade/Benzaiten ou toolchains nativas.
 
 UP-0 e UP-1 não autorizam alterações funcionais. UP-2 em diante exigem autorização específica e revisão do diff. Nenhuma implementação poderá escrever em `data/` ou executar reprocessamento de banco como efeito colateral da atualização.
