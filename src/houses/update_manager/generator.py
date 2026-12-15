@@ -105,8 +105,8 @@ def _role(path: str) -> str:
     if path == "pyproject.toml": return "project_metadata"
     if path in {"requirements.txt", "metalcraft.toml"}: return "build_or_dependency_config"
     if path == "thoth_cli.py": return "entrypoint"
-    if path.startswith("src/houses/benzaiten_gui/frontend/"): return "frontend_asset"
     suffix = Path(path).suffix.casefold()
+    if path.startswith("src/houses/benzaiten_gui/frontend/") and suffix != ".py": return "frontend_asset"
     if suffix in {".c", ".h", ".hpp"}: return "native_source" if suffix == ".c" else "native_header"
     return "python_source"
 
