@@ -79,8 +79,8 @@ def run_recovery_self_tests() -> dict[str, str]:
         journal_path = Path(applied["journal"])
         journal = json.loads(journal_path.read_text(encoding="utf-8"))
         # Simula encerramento após replace atômico, antes de atualizar status.
+        journal["events"].pop()  # remove o evento APPLIED; o último passa a ser APPLYING
         journal["state"] = "APPLYING"
-        journal["events"].append({"state": "APPLYING", "at": journal["updated_at"], "detail": "simulated crash"})
         journal["metadata"]["files"][0]["status"] = "prepared"
         journal_path.write_text(json.dumps(journal), encoding="utf-8")
         result = rollback_update_transaction(root, applied["transaction_id"])
@@ -103,8 +103,10 @@ def run_recovery_self_tests() -> dict[str, str]:
         root, applied = _apply(base)
         journal_path = Path(applied["journal"])
         journal = json.loads(journal_path.read_text(encoding="utf-8"))
-        journal["state"] = "RECOVERY_REQUIRED"
+        journal["events"].pop()  # simula interrupção ainda durante APPLYING
+        journal["state"] = "APPLYING"
         journal["events"].append({"state": "RECOVERY_REQUIRED", "at": journal["updated_at"], "detail": "legacy fixture"})
+        journal["state"] = "RECOVERY_REQUIRED"
         journal["metadata"].pop("file_plan_complete")
         journal_path.write_text(json.dumps(journal), encoding="utf-8")
         try:
