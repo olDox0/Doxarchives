@@ -6,7 +6,7 @@ from typing import Any
 from .errors import E_CONFLICT, E_HASH, E_IO, E_MANIFEST, E_PATH, UpdateError
 from .integrity import sha256_file
 from .manifest import FORMAT, parse_manifest
-from .paths import normalize_package_path, validate_unique_paths
+from .paths import normalize_package_path, validate_package_file_path, validate_unique_paths
 
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 512 * 1024 * 1024
@@ -26,8 +26,6 @@ PROTECTED_SUFFIXES = (
     ".sqlite-wal", ".sqlite-journal", ".zim", ".zdict", ".ptst", ".log", ".jsonl",
     ".nxa", ".cache", ".pyc", ".exe", ".dll", ".pyd", ".so", ".dylib", ".o", ".obj",
 )
-SOURCE_SUFFIXES = frozenset({".py", ".pyi", ".c", ".h", ".hpp"})
-FRONTEND_SUFFIXES = frozenset({".html", ".css", ".js"})
 _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -96,13 +94,10 @@ def _exclusion_reason(path: str) -> str | None:
         return "pré-visualização não distribuível"
     if parts[0] not in {"src", "utils", "thirdparty"} and path not in ROOT_FILES:
         return "fora da allowlist"
-    suffix = Path(path).suffix.casefold()
-    if parts[0] == "src":
-        allowed = FRONTEND_SUFFIXES if path.startswith("src/houses/benzaiten_gui/frontend/") else SOURCE_SUFFIXES
-        if suffix not in allowed:
-            return "arquivo/recurso fora dos formatos inventariados"
-    elif parts[0] in {"utils", "thirdparty"} and suffix not in {".py", ".pyi"}:
-        return "arquivo não-fonte fora dos formatos inventariados"
+    try:
+        validate_package_file_path(path)
+    except UpdateError:
+        return "arquivo/recurso fora da política de pacote v1"
     return None
 
 
