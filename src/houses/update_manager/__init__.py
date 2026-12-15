@@ -7,9 +7,11 @@ from .manifest import ManifestFile, UpdateManifest, parse_manifest
 from .paths import normalize_package_path, resolve_package_target, validate_unique_paths
 from .generator import generate_update_package
 from .applicator import apply_update_package, validate_update_package
+from .recovery import recover_update_transaction, rollback_update_transaction
 
 __all__ = [
     "ManifestFile", "UpdateError", "UpdateManifest", "apply_update_package", "atomic_write_bytes", "generate_update_package", "normalize_package_path",
     "parse_manifest", "resolve_package_target", "sha256_bytes", "sha256_file", "validate_update_package",
+    "recover_update_transaction", "rollback_update_transaction",
     "sha256_stream", "validate_unique_paths",
 ]
