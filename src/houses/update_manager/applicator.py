@@ -326,7 +326,13 @@ def _plan_report(plan: _UpdatePlan) -> dict[str, Any]:
         "replace_count": sum(item.action == "replace" for item in plan.files),
         "unchanged_count": sum(item.action == "unchanged" for item in plan.files),
         "files": [
-            {"path": item.entry.path, "action": item.action, "size": item.entry.size, "sha256": item.entry.sha256}
+            {
+                "path": item.entry.path,
+                "action": item.action,
+                "size": item.entry.size,
+                "sha256": item.entry.sha256,
+                "existing_sha256": item.existing_sha256,
+            }
             for item in plan.files
         ],
         "external_dependencies": list(plan.manifest.external_dependencies),
