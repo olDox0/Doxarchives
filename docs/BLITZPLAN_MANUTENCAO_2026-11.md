@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada na branch de trabalho, aguardando validação local; UP-6 pendente.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada na branch de trabalho, aguardando validação local; UP-6B–UP-6E pendentes.
 
 ---
 
@@ -753,7 +753,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Saída:** API de validação e aplicação controlada concluída e validada no Windows/Python 3.12.4, na branch `feature/update-manager-core`.
 
-**UP-5 — Recuperação e reversibilidade (implementada; validação local pendente)**
+**UP-5 — Recuperação e reversibilidade (concluída e validada)**
 
 **Objetivo:** reverter com segurança uma transação aplicada ou interrompida, sem sobrescrever alterações posteriores e sem tocar em bancos, ZIM ou dados operacionais.
 
@@ -775,20 +775,35 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Política para journals legados:** transações UP-4 antigas em estado `APPLIED` podem ser revertidas porque a conclusão confirma que todos os registros foram gravados. Journals antigos em estado interrompido sem `file_plan_complete` são recusados: a implementação anterior registrava cada arquivo depois da escrita e não permite provar que a lista está completa. Journals novos validam também a sequência de transições do histórico e o SHA-256 canônico do plano imutável; o campo de status por arquivo fica fora desse hash porque muda durante a aplicação e a recuperação.
 
-**Autotestes UP-5:** `recovery_selftest.py` usa exclusivamente projetos e ZIPs temporários. Cobre rollback de substituição/criação, repetição idempotente, edição local posterior em arquivos criados e substituídos, retomada após resolução de conflito, backup ausente/corrompido e recuperação após reparo, integridade do plano persistido, janela de interrupção após replace, lock concorrente e recusa de journal legado incompleto. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+**Autotestes UP-5:** `recovery_selftest.py` usa exclusivamente projetos e ZIPs temporários. Cobre rollback de substituição/criação, repetição idempotente, edição local posterior em arquivos criados e substituídos, retomada após resolução de conflito, backup ausente/corrompido e recuperação após reparo, integridade do plano persistido, janela de interrupção após replace, lock concorrente e recusa de journal legado incompleto. A validação local no Windows/Python 3.12.4 foi concluída: compilação, `recovery_selftest.py`, suíte integrada `selftest.py` e importação da API pública passaram. Os 12 testes de recuperação passaram; a suíte integrada UP-2 a UP-5 também passou. Foram usados somente projetos e pacotes temporários; nenhuma instalação real foi atualizada ou revertida.
 
 **Limites:** não há retomada automática da aplicação, limpeza automática de locks órfãos, remoção automática de backups/journals nem integração à CLI. Um lock órfão exige inspeção manual antes de removê-lo. Em conflito ou backup inválido, o rollback para e preserva evidências; pode ser executado novamente após resolução explícita.
 
-**Saída:** mecanismo de rollback e recuperação idempotente implementado na branch `feature/update-manager-core`; aguarda compilação e autotestes locais antes de ser considerado validado.
+**Saída:** mecanismo de rollback e recuperação idempotente concluído e validado no Windows/Python 3.12.4, na branch `feature/update-manager-core`.
 
 **UP-6 — Consolidação**
 
-- [ ] Integrar o fluxo à CLI ou ao ponto de entrada operacional escolhido.
-- [ ] Documentar geração, inspeção, validação, aplicação e rollback.
-- [ ] Revisar mensagens, logs e códigos de saída.
-- [ ] Consolidar os autotestes internos e os requisitos para a fase TP.
+**UP-6A — Contrato de raiz e versão (implementada; validação local pendente)**
 
-**Saída:** primeiro fluxo de atualização utilizável, pronto para testagem integrada.
+- [x] Definir a resolução de raiz por caminho explícito e validar diretório, `pyproject.toml`, nome do projeto e versão.
+- [x] Recusar raiz ou `pyproject.toml` apontados por symlink.
+- [x] Manter a resolução read-only; não criar diretórios nem exigir Git para identificar uma instalação.
+- [x] Separar a identificação de instalação da exigência de clone Git limpo do gerador.
+- [x] Definir `pyproject.toml` como fonte da versão no checkout.
+- [x] Prever fallback para `importlib.metadata` em instalações wheel, onde `pyproject.toml` não é distribuído.
+- [x] Eliminar a versão CLI hardcoded `2.0.0`; a versão de checkout agora é lida do metadata do projeto (`1.0.0` no estado atual).
+- [x] Adicionar autotestes para raiz válida/inválida, TOML inválido, nome/versão incompatíveis, symlinks e fallback de distribuição instalada.
+
+**Implementação:** `src/houses/update_manager/cli_support.py` expõe `resolve_project_root()`, `read_project_metadata()`, `read_project_version()` e `read_cli_version()`. `thoth_cli.py` usa `read_cli_version(PROJECT_ROOT)` para alimentar `click.version_option`. O helper suporta Python 3.10 por meio da dependência declarada `toml`, e Python 3.11+ via `tomllib`.
+
+**Limites:** UP-6A não registra comandos `update`, não altera o fluxo de aplicação/rollback e não instala dependências. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+
+**UP-6B — Build e validate:** pendente.  
+**UP-6C — Apply e confirmação:** pendente.  
+**UP-6D — Rollback e recover:** pendente.  
+**UP-6E — Consolidação e documentação operacional:** pendente.
+
+**Saída:** contrato de raiz/versão e resolução da divergência entre versão CLI e metadata do projeto implementados na branch `feature/update-manager-core`; aguardam validação local.
 
 ### 12.4. Autotestes internos durante UP
 
