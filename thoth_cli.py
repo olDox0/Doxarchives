@@ -338,5 +338,8 @@ def typhon_report(db):
     from src.houses.typhon_chaos.consolidated import report
     report(db)
 
+register_update_commands(cli)
+
+
 if __name__ == '__main__':
     cli()
