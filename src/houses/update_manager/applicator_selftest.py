@@ -1,0 +1,114 @@
+"""Autotestes UP-4: validação e aplicação apenas em árvores temporárias."""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+
+from .applicator import apply_update_package, validate_update_package
+from .errors import UpdateError
+
+
+def _zip(path: Path, files: dict[str, bytes], *, manifest_override: dict | None = None) -> None:
+    entries = []
+    for relative, content in files.items():
+        entries.append({
+            "path": relative,
+            "size": len(content),
+            "sha256": hashlib.sha256(content).hexdigest(),
+            "role": "python_source",
+        })
+    manifest = manifest_override or {
+        "manifest_format": "thotharchive.update/v1",
+        "project": "thotharchive",
+        "project_version": "2.0.0",
+        "source_commit": "1234567890abcdef1234567890abcdef12345678",
+        "runtime": {"python": ">=3.10"},
+        "dependencies": {"python": [], "external": ["WebView2"]},
+        "files": entries,
+    }
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("manifest.json", json.dumps(manifest))
+        for relative, content in files.items():
+            archive.writestr(f"payload/{relative}", content)
+
+
+def run_applicator_self_tests() -> dict[str, str]:
+    with tempfile.TemporaryDirectory(prefix="thoth-up4-") as temp:
+        base = Path(temp)
+        root = base / "project"
+        root.mkdir()
+        (root / "pyproject.toml").write_text(
+            '[project]\nname = "thotharchive"\nversion = "1.0.0"\n',
+            encoding="utf-8",
+        )
+        (root / "src").mkdir()
+        (root / "src" / "existing.py").write_bytes(b"old source")
+        files = {
+            "src/existing.py": b"new source",
+            "src/new_module.py": b"NEW = True\n",
+        }
+        package = base / "valid.zip"
+        _zip(package, files)
+
+        try:
+            validate_update_package(package, root)
+        except UpdateError as exc:
+            assert exc.code == "E_CONFLICT"
+        else:
+            raise AssertionError("Conflito de arquivo existente não foi detectado")
+
+        plan = validate_update_package(package, root, replace_existing=True)
+        assert plan["valid"] is True
+        assert plan["create_count"] == 1 and plan["replace_count"] == 1
+
+        result = apply_update_package(package, root, replace_existing=True)
+        assert result["applied"] is True and result["state"] == "APPLIED"
+        assert (root / "src" / "existing.py").read_bytes() == b"new source"
+        assert (root / "src" / "new_module.py").read_bytes() == b"NEW = True\n"
+        backup = Path(result["backup_directory"]) / "src" / "existing.py"
+        assert backup.read_bytes() == b"old source"
+        journal = json.loads(Path(result["journal"]).read_text(encoding="utf-8"))
+        assert journal["state"] == "APPLIED"
+        assert journal["metadata"]["previous_version"] == "1.0.0"
+        assert journal["metadata"]["applied_version"] == "2.0.0"
+
+        same = validate_update_package(package, root, replace_existing=True)
+        assert same["unchanged_count"] == 2
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up4-invalid-") as temp:
+        base = Path(temp)
+        root = base / "project"
+        root.mkdir()
+        (root / "pyproject.toml").write_text(
+            '[project]\nname = "thotharchive"\nversion = "1.0.0"\n',
+            encoding="utf-8",
+        )
+        package = base / "bad.zip"
+        _zip(package, {"src/a.py": b"ok"})
+        # Rebuild a ZIP whose payload is not listed in the manifest.
+        with zipfile.ZipFile(package, "a") as archive:
+            archive.writestr("payload/src/extra.py", b"extra")
+        try:
+            validate_update_package(package, root)
+        except UpdateError as exc:
+            assert exc.code == "E_MANIFEST"
+        else:
+            raise AssertionError("Entrada ZIP não listada no manifesto foi aceita")
+
+    return {
+        "zip_manifest_hash": "OK",
+        "preflight_conflicts": "OK",
+        "apply_and_journal": "OK",
+        "backup_snapshot": "OK",
+        "unchanged_files": "OK",
+        "reject_unlisted_entry": "OK",
+    }
+
+
+if __name__ == "__main__":
+    for name, status in run_applicator_self_tests().items():
+        print(f"{name}: {status}")
