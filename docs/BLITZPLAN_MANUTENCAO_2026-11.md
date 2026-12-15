@@ -827,7 +827,7 @@ O caminho de `--out` deve ficar fora da raiz do projeto. `build` exige working t
 **UP-6D — Rollback e recover:** pendente.  
 **UP-6E — Consolidação e documentação operacional:** pendente.
 
-**Saída:** contrato de raiz/versão e resolução da divergência entre versão CLI e metadata do projeto implementados na branch `feature/update-manager-core`; aguardam validação local.
+**Saída:** UP-6A validada localmente e UP-6B implementada na branch `feature/update-manager-core`; a nova CLI de build/validate aguarda validação local no Windows/Python 3.12.4.
 
 ### 12.4. Autotestes internos durante UP
 
