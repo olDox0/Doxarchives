@@ -391,6 +391,9 @@ def _apply_update_package_locked(
             "backup": f"backup/{item.entry.path}" if item.action == "replace" else None,
             "status": "unchanged" if item.action == "unchanged" else "planned",
         })
+    file_plan_bytes = json.dumps(
+        file_records, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
     journal.data["metadata"] = {
         "project": plan.manifest.project,
         "previous_version": plan.current_version,
@@ -398,6 +401,8 @@ def _apply_update_package_locked(
         "source_commit": plan.manifest.source_commit,
         "archive_sha256": plan.archive_sha256,
         "file_plan_complete": True,
+        "file_plan_count": len(file_records),
+        "file_plan_sha256": hashlib.sha256(file_plan_bytes).hexdigest(),
         "files": file_records,
     }
     journal._save()
