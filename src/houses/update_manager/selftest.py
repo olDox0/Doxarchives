@@ -14,7 +14,7 @@ from .manifest import parse_manifest
 from .paths import normalize_package_path
 from .generator_selftest import run_generator_self_tests
 from .applicator_selftest import run_applicator_self_tests
-from .recovery_selftest import run_recovery_self_tests
+from .recovery_selftest import run_recovery_self_tests\nfrom .cli_support_selftest import run_cli_support_self_tests
 
 
 def run_self_tests() -> dict[str, str]:
@@ -117,7 +117,7 @@ def run_self_tests() -> dict[str, str]:
     results["journal"] = "OK"
     results.update(run_generator_self_tests())
     results.update(run_applicator_self_tests())
-    results.update(run_recovery_self_tests())
+    results.update(run_recovery_self_tests())\n    results.update(run_cli_support_self_tests())
     return results
 
 
