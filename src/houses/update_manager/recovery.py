@@ -44,8 +44,12 @@ def _validate_file_plan(journal: TransactionJournal) -> list[dict[str, Any]]:
         if metadata.get("file_plan_count") != len(records):
             raise UpdateError(E_ROLLBACK, "Quantidade de arquivos diverge do plano persistido.")
         expected_plan_hash = metadata.get("file_plan_sha256")
+        plan_identity = [
+            {key: record.get(key) for key in ("path", "action", "old_sha256", "new_sha256", "backup")}
+            for record in records
+        ]
         canonical = json.dumps(
-            records, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            plan_identity, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         ).encode("utf-8")
         if not isinstance(expected_plan_hash, str) or hashlib.sha256(canonical).hexdigest() != expected_plan_hash:
             raise UpdateError(E_ROLLBACK, "Hash do plano de arquivos diverge do journal.")
