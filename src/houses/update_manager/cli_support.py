@@ -9,7 +9,7 @@ from typing import Any
 from .errors import E_COMPATIBILITY, UpdateError
 
 _PROJECT_NAME = "thotharchive"
-_NUMERIC_VERSION = re.compile(r"\\d+(?:\\.\\d+)*\\Z")
+_NUMERIC_VERSION = re.compile(r"\d+(?:\.\d+)*\Z")
 
 
 def _load_toml(path: Path) -> dict[str, Any]:
