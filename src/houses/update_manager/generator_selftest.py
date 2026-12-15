@@ -26,6 +26,7 @@ def run_generator_self_tests() -> dict[str, str]:
             "src/houses/benzaiten_gui/frontend/partials/__init__.py": "",
             "src/houses/benzaiten_gui/frontend/scripts/__init__.py": "",
             "src/houses/benzaiten_gui/frontend/styles/__init__.py": "",
+            "src/houses/benzaiten_gui/frontend/unapproved_module.py": "SHOULD NOT PACKAGE",
             "src/houses/benzaiten_gui/frontend/index.html": "<html></html>\n",
             "src/houses/benzaiten_gui/frontend/app.js": "console.log('ok')\n",
             "src/houses/benzaiten_gui/frontend/_preview.html": "preview\n",
@@ -58,6 +59,7 @@ def run_generator_self_tests() -> dict[str, str]:
             assert "manifest.json" in names
             assert "payload/data/thoth.db" not in names
             assert "payload/src/houses/benzaiten_gui/frontend/_preview.html" not in names
+            assert "payload/src/houses/benzaiten_gui/frontend/unapproved_module.py" not in names
             assert "payload/src/houses/benzaiten_gui/frontend/index.html" in names
             for package_marker in (
                 "frontend/__init__.py",
