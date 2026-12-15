@@ -1,0 +1,147 @@
+"""Interface Click para geração e validação de pacotes (UP-6B)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import click
+
+from .applicator import validate_update_package
+from .cli_support import resolve_project_root
+from .errors import (
+    E_COMPATIBILITY,
+    E_CONFLICT,
+    E_DEPENDENCY,
+    E_HASH,
+    E_IO,
+    E_MANIFEST,
+    E_PATH,
+    E_PROTECTED,
+    E_ROLLBACK,
+    UpdateError,
+)
+from .generator import generate_update_package
+
+
+_EXIT_CODES = {
+    E_MANIFEST: 3,
+    E_HASH: 3,
+    E_PATH: 3,
+    E_PROTECTED: 3,
+    E_COMPATIBILITY: 3,
+    E_DEPENDENCY: 3,
+    E_CONFLICT: 4,
+    E_IO: 5,
+    E_ROLLBACK: 6,
+}
+
+
+class UpdateCliError(click.ClickException):
+    """Erro operacional com código de saída estável."""
+
+    def __init__(self, error: UpdateError):
+        super().__init__(error.message)
+        self.exit_code = _EXIT_CODES.get(error.code, 1)
+
+
+def _run(operation):
+    try:
+        return operation()
+    except UpdateError as exc:
+        raise UpdateCliError(exc) from exc
+
+
+def _print_build_report(report: dict) -> None:
+    click.echo("Pacote gerado:")
+    click.echo(f"  Projeto: {report['project']} {report['project_version']}")
+    click.echo(f"  Commit: {report['source_commit']}")
+    click.echo(f"  Arquivo: {report['archive']}")
+    click.echo(f"  SHA-256: {report['archive_sha256']}")
+    click.echo(f"  Arquivos: {report['file_count']}")
+    click.echo(f"  Payload: {report['payload_bytes']} bytes")
+    click.echo(f"  Excluídos: {report['excluded_file_count']}")
+    click.echo(f"  Relatório: {Path(report['archive']).with_suffix('.report.json')}")
+
+
+def _print_validation_report(report: dict) -> None:
+    click.echo("Pacote válido; nenhuma alteração foi realizada.")
+    click.echo(f"  Projeto: {report['project']}")
+    click.echo(f"  Versão instalada: {report['current_version'] or 'não identificada'}")
+    click.echo(f"  Versão do pacote: {report['package_version']}")
+    click.echo(f"  Commit de origem: {report['source_commit']}")
+    click.echo(f"  SHA-256: {report['archive_sha256']}")
+    click.echo(f"  Arquivos: {report['file_count']}")
+    click.echo(
+        "  Plano: "
+        f"criar={report['create_count']}, "
+        f"substituir={report['replace_count']}, "
+        f"inalterados={report['unchanged_count']}"
+    )
+    if report["dependencies_checked"]:
+        click.echo("  Dependências Python verificadas:")
+        for item in report["dependencies_checked"]:
+            click.echo(f"    - {item}")
+    if report["external_dependencies"]:
+        click.echo("  Dependências externas declaradas:")
+        for item in report["external_dependencies"]:
+            click.echo(f"    - {item}")
+
+
+@click.group("update")
+def update_group():
+    """Geração e inspeção segura de pacotes Thotharchive."""
+
+
+@update_group.command("build")
+@click.option(
+    "--root",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    help="Raiz do clone Thotharchive limpo.",
+)
+@click.option(
+    "--out",
+    "output_path",
+    required=True,
+    type=click.Path(path_type=Path),
+    help="ZIP de saída, obrigatoriamente fora da raiz do projeto.",
+)
+def build_command(root: Path, output_path: Path) -> None:
+    """Gera um ZIP reproduzível e seu relatório JSON; não instala nada."""
+    report = _run(
+        lambda: generate_update_package(
+            resolve_project_root(root),
+            output_path,
+        )
+    )
+    _print_build_report(report)
+
+
+@update_group.command("validate")
+@click.argument("package_path", type=click.Path(path_type=Path))
+@click.option(
+    "--root",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    help="Raiz da instalação Thotharchive que será inspecionada.",
+)
+@click.option(
+    "--replace-existing",
+    is_flag=True,
+    help="Somente simula a validação autorizando conflitos de substituição; não escreve arquivos.",
+)
+def validate_command(package_path: Path, root: Path, replace_existing: bool) -> None:
+    """Valida pacote, hashes, runtime, dependências e destinos sem escrever."""
+    report = _run(
+        lambda: validate_update_package(
+            package_path,
+            resolve_project_root(root),
+            replace_existing=replace_existing,
+        )
+    )
+    _print_validation_report(report)
+
+
+def register_update_commands(root_group: click.Group) -> None:
+    """Registra o grupo update no comando raiz do Thotharchive."""
+    root_group.add_command(update_group)
