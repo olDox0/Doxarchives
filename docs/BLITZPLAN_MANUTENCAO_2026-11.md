@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2 concluída e validada no Windows/Python 3.12.4; UP-3 validada no Windows/Python 3.12.4 e pacote real gerado; UP-4 implementada, com validação local pendente.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada na branch de trabalho, aguardando validação local; UP-6 pendente.
 
 ---
 
@@ -584,7 +584,7 @@ Nenhum patch funcional ou migração de banco está autorizado por esta seção 
 
 ## 12. Frente UP — Pacotes de atualização
 
-**Status:** UP-0 a UP-3 concluídos; UP-4 implementada e aguardando validação local.  
+**Status:** UP-0 a UP-4 concluídos e validados; UP-5 implementada e aguardando validação local.  
 **Objetivo:** construir um fluxo simples para gerar, validar, aplicar e reverter pacotes de atualização do código do Thotharchive/DoxArchives.
 
 ### 12.1. Estratégia e limites
@@ -678,7 +678,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 - [x] Identificar pontos de entrada CLI/GUI e requisitos de runtime.
 - [x] Registrar os caminhos de instalação e os limites de escrita permitidos.
 
-**Saída:** inventário de inclusão/exclusão registrado na seção 12.2. O aplicador deverá proteger `data/` integralmente. Permanecem como pontos de confirmação durante a implementação: validar a lista final de recursos GUI e conferir os destinos efetivos de instalação em cada plataforma.
+**Saída:** inventário de inclusão/exclusão registrado na seção 12.2. A revisão do gerador confirmou a árvore de assets GUI efetivamente carregada e a exclusão dos quatro `__init__.py` vazios e de `_preview.html`. O aplicador protege `data/` integralmente. A confirmação de destinos efetivos em outras plataformas permanece pendente.
 
 **UP-1 — Contrato do pacote (definido)**
 
@@ -731,7 +731,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Saída:** gerador ZIP v1 validado no ambiente-alvo e pacote real revisado na branch `feature/update-manager-core`.
 
-**UP-4 — Validador e aplicador (implementação concluída; validação local pendente)**
+**UP-4 — Validador e aplicador (concluído e validado)**
 
 - [x] Validar estrutura ZIP, manifesto, entradas, tamanhos, CRC, hashes e limites de expansão.
 - [x] Rejeitar ZIP criptografado, entradas extras/ausentes/duplicadas, symlinks e métodos de compressão não permitidos.
@@ -743,23 +743,43 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 - [x] Preservar snapshot dos arquivos substituídos em `.thoth-update/transactions/<id>/backup/`.
 - [x] Marcar transação como `RECOVERY_REQUIRED` quando a aplicação é interrompida após iniciar.
 
-**Implementação:** `src/houses/update_manager/applicator.py` expõe `validate_update_package()` e `apply_update_package()`. O validador não altera o projeto. O aplicador repete o preflight e exige `replace_existing=True` para substituir um arquivo existente cujo hash difere do pacote; por padrão, esse caso é conflito. Arquivos já idênticos são ignorados. Dependências ausentes/incompatíveis e downgrade são rejeitados. O verificador de versões atual suporta especificações numéricas comuns; marcadores PEP 508 e versões não numéricas são recusados de forma fechada, não ignorados.
+**Implementação:** `src/houses/update_manager/applicator.py` expõe `validate_update_package()` e `apply_update_package()`. O validador não altera o projeto. O aplicador repete o preflight e exige `replace_existing=True` para substituir um arquivo existente cujo hash difere do pacote; por padrão, esse caso é conflito. Arquivos já idênticos são ignorados. Dependências ausentes/incompatíveis e downgrade são rejeitados. O verificador de versões suporta especificações numéricas comuns; marcadores PEP 508 e versões não numéricas são recusados de forma fechada.
 
-**Limites desta entrega:** backups são preservados, mas ainda não há rotina de rollback nem retomada automática de journal interrompido. O estado `RECOVERY_REQUIRED` exige intervenção; UP-5 implementará recuperação e reversibilidade. O UP-4 não instala dependências, não executa o instalador Kiwix, não toca em `data/` e não integra a CLI.
+**Correção de robustez incorporada no UP-5:** o aplicador agora persiste o plano completo de arquivos no journal antes de iniciar qualquer escrita. Cada registro contém ação, hashes antigo/novo, caminho de backup e status. Isso fecha a janela anterior em que uma interrupção entre a substituição atômica e o registro posterior poderia deixar um arquivo alterado sem entrada no journal.
 
-**Autotestes UP-4:** `applicator_selftest.py` usa somente projetos e ZIPs temporários; cobre preflight sem escrita, conflito padrão, substituição explícita, criação, arquivo inalterado, snapshot de backup, journal, colisão por caixa, entrada extra, hash divergente, Python incompatível e destino protegido. Validação no Windows/Python 3.12.4 ainda pendente.
+**Validação local:** no Windows/Python 3.12.4, `compileall` e `python -m src.houses.update_manager.selftest` passaram. Foram aprovados os testes de manifesto, caminhos, SHA-256, operações de arquivo, journal, gerador, reprodutibilidade, exclusões, relatório, ZIP/manifesto/hash, conflitos, aplicação, backup, arquivos inalterados, entradas extras, hash divergente, Python incompatível, destinos protegidos e preflight read-only. O pacote real gerado a partir do commit `a1aeaeb6d38ffa7a4119b84e69078063045d817d` continha 113 arquivos; o validador confirmou os 113 como inalterados.
 
-**Saída:** API de validação e aplicação controlada disponível na branch `feature/update-manager-core`; aguarda compilação e autotestes locais antes de ser considerada concluída.
+**Limites:** UP-4 não instala dependências, não executa o instalador Kiwix, não toca em `data/` e não integra a CLI. O rollback e a recuperação transacional foram implementados na UP-5.
 
-**UP-5 — Recuperação e reversibilidade**
+**Saída:** API de validação e aplicação controlada concluída e validada no Windows/Python 3.12.4, na branch `feature/update-manager-core`.
 
-- [ ] Preservar os arquivos da versão anterior que serão substituídos.
-- [ ] Registrar o estado da aplicação.
-- [ ] Implementar recuperação para a versão anterior do código.
-- [ ] Definir comportamento diante de interrupção durante a aplicação.
-- [ ] Confirmar que rollback não toca em bancos, ZIM ou dados operacionais.
+**UP-5 — Recuperação e reversibilidade (implementada; validação local pendente)**
 
-**Saída:** procedimento de recuperação documentado e acionável.
+**Objetivo:** reverter com segurança uma transação aplicada ou interrompida, sem sobrescrever alterações posteriores e sem tocar em bancos, ZIM ou dados operacionais.
+
+- [x] Carregar journal por identificador de transação e validar formato, identidade, estado e localização.
+- [x] Persistir o plano completo de arquivos antes de qualquer escrita do aplicador.
+- [x] Registrar ação por arquivo, hashes anterior/novo, referência de backup e status.
+- [x] Validar caminho, regularidade e SHA-256 do backup antes de restaurar.
+- [x] Restaurar arquivos substituídos com escrita atômica e conferir o hash anterior.
+- [x] Remover arquivos criados pela transação somente quando o hash atual ainda corresponde ao conteúdo aplicado.
+- [x] Tratar arquivo já restaurado/removido como operação concluída, permitindo repetição idempotente.
+- [x] Detectar alterações posteriores e interromper sem sobrescrever o conteúdo divergente.
+- [x] Persistir progresso por arquivo para permitir continuação após interrupção durante rollback.
+- [x] Bloquear operações concorrentes de aplicação/recuperação por lock exclusivo da instalação.
+- [x] Preservar journal e backups; não apagar automaticamente transações nem locks órfãos.
+- [x] Rejeitar journal UP-4 antigo em estado interrompido quando não for possível provar que o plano de arquivos está completo.
+- [x] Manter a recuperação limitada a rollback; não retomar automaticamente a aplicação do pacote.
+
+**Implementação:** `src/houses/update_manager/recovery.py` fornece `rollback_update_transaction()` e `recover_update_transaction()`. `TransactionJournal.load()` carrega e valida o journal; `OperationLock` serializa aplicação e rollback. O rollback percorre os arquivos em ordem inversa, verifica o estado atual por SHA-256 e persiste o progresso após cada arquivo. Para arquivos substituídos, aceita somente o hash antigo ou o hash novo; para arquivos criados, aceita somente ausência ou o hash aplicado. Qualquer terceiro conteúdo gera conflito e permanece intacto.
+
+**Política para journals legados:** transações UP-4 antigas em estado `APPLIED` podem ser revertidas porque a conclusão confirma que todos os registros foram gravados. Journals antigos em estado interrompido sem `file_plan_complete` são recusados: a implementação anterior registrava cada arquivo depois da escrita e não permite provar que a lista está completa.
+
+**Autotestes UP-5:** `recovery_selftest.py` usa exclusivamente projetos e ZIPs temporários. Cobre rollback de substituição/criação, repetição idempotente, edição local posterior, backup corrompido, janela de interrupção após replace, lock concorrente e recusa de journal legado incompleto. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+
+**Limites:** não há retomada automática da aplicação, limpeza automática de locks órfãos, remoção automática de backups/journals nem integração à CLI. Um lock órfão exige inspeção manual antes de removê-lo. Em conflito ou backup inválido, o rollback para e preserva evidências; pode ser executado novamente após resolução explícita.
+
+**Saída:** mecanismo de rollback e recuperação idempotente implementado na branch `feature/update-manager-core`; aguarda compilação e autotestes locais antes de ser considerado validado.
 
 **UP-6 — Consolidação**
 
@@ -788,11 +808,11 @@ Esses autotestes não substituem a testagem formal TP. Devem ser rápidos, local
 
 ### 12.5. Pendências de implementação e regras de autorização
 
-1. Confirmar a lista final de assets GUI e os destinos de instalação em cada plataforma.
+1. Confirmar os destinos efetivos de instalação em cada plataforma além do ambiente Windows de referência.
 2. Reavaliar `thirdparty/installer.py` e validar releases/artefatos de `kiwix-tools` e `openzim/zim-tools` antes de decidir a integração de `zimdump`.
 3. Resolver a política de configuração local somente para arquivos que venham a ser incluídos; preservar configurações não controladas pelo projeto.
-4. Implementar limites concretos de tamanho do ZIP e expansão total antes de extrair ou aplicar conteúdo.
-5. Definir e testar a recuperação após interrupção, inclusive journal incompleto e falha durante substituição.
+4. Limites de tamanho do ZIP, expansão total, tamanho por arquivo e quantidade de entradas foram implementados e validados em UP-3/UP-4.
+5. UP-5 implementada; falta validação local no Windows/Python 3.12.4 e revisão do diff consolidado.
 6. Confirmar dependências e requisitos externos em cada plataforma alvo; não presumir disponibilidade de WebView2, Doxoade/Benzaiten ou toolchains nativas.
 
 UP-0 e UP-1 não autorizam alterações funcionais. UP-2 em diante exigem autorização específica e revisão do diff. Nenhuma implementação poderá escrever em `data/` ou executar reprocessamento de banco como efeito colateral da atualização.
