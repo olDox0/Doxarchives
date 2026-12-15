@@ -1,8 +1,7 @@
 """Validador e aplicador controlado de pacotes ZIP v1 (UP-4).
 
-O módulo faz preflight integral antes de alterar arquivos do projeto. Backups
-são preservados no journal para permitir a implementação de recuperação no
-UP-5; esta fase não executa rollback.
+O módulo faz preflight integral, persiste o plano de arquivos e aplica cada
+destino atomicamente sob lock exclusivo. O rollback está em recovery.py.
 """
 from __future__ import annotations
 
