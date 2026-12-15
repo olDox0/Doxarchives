@@ -64,6 +64,20 @@ def run_recovery_self_tests() -> dict[str, str]:
         resumed = rollback_update_transaction(root, applied["transaction_id"])
         assert resumed["state"] == "ROLLED_BACK"
 
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-replaced-conflict-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        replaced = root / "src" / "existing.py"
+        replaced.write_bytes(b"local-replacement")
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+            assert exc.details.get("cause") == "E_CONFLICT"
+        else:
+            raise AssertionError("Rollback sobrescreveu arquivo substituído e editado localmente")
+        assert replaced.read_bytes() == b"local-replacement"
+
     with tempfile.TemporaryDirectory(prefix="thoth-up5-backup-") as temp:
         base = Path(temp)
         root, applied = _apply(base)
@@ -81,6 +95,19 @@ def run_recovery_self_tests() -> dict[str, str]:
         resumed = rollback_update_transaction(root, applied["transaction_id"])
         assert resumed["state"] == "ROLLED_BACK"
         assert (root / "src" / "existing.py").read_bytes() == b"old-content"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-backup-missing-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        backup = Path(applied["backup_directory"]) / "src" / "existing.py"
+        backup.unlink()
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+        else:
+            raise AssertionError("Rollback aceitou backup ausente")
+        assert (root / "src" / "existing.py").read_bytes() == b"updated-content"
 
     with tempfile.TemporaryDirectory(prefix="thoth-up5-plan-integrity-") as temp:
         base = Path(temp)
@@ -144,7 +171,9 @@ def run_recovery_self_tests() -> dict[str, str]:
         "rollback_replace_and_create": "OK",
         "rollback_idempotent": "OK",
         "reject_post_update_edit": "OK",
+        "reject_replaced_file_edit": "OK",
         "reject_corrupt_backup": "OK",
+        "reject_missing_backup": "OK",
         "resume_after_conflict_resolution": "OK",
         "resume_after_backup_repair": "OK",
         "reject_tampered_file_plan": "OK",
