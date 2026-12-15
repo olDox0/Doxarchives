@@ -7,7 +7,8 @@ from .manifest import ManifestFile, UpdateManifest, parse_manifest
 from .paths import normalize_package_path, resolve_package_target, validate_unique_paths
 from .generator import generate_update_package
 from .applicator import apply_update_package, validate_update_package
-from .recovery import recover_update_transaction, rollback_update_transaction\nfrom .cli_support import read_project_metadata, read_project_version, resolve_project_root
+from .recovery import recover_update_transaction, rollback_update_transaction
+from .cli_support import read_project_metadata, read_project_version, resolve_project_root
 
 __all__ = [
     "ManifestFile", "UpdateError", "UpdateManifest", "apply_update_package", "atomic_write_bytes", "generate_update_package", "normalize_package_path",
