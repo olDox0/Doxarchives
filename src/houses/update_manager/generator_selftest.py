@@ -66,7 +66,6 @@ def run_generator_self_tests() -> dict[str, str]:
                 "frontend/styles/__init__.py",
             ):
                 assert f"payload/src/houses/benzaiten_gui/{package_marker}" in names
-            manifest_paths = {item["path"]: item["role"] for item in manifest["files"]} if False else None
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["project_version"] == "9.8.7"
             manifest_roles = {item["path"]: item["role"] for item in manifest["files"]}
