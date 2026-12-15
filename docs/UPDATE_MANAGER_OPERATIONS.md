@@ -99,6 +99,7 @@ Não use instalação real como alvo de testes de apply/rollback. A suíte integ
 - Recuperação automática na inicialização não existe; rollback/recover são operações explícitas.
 - Não há limpeza automática nem política automática de retenção de backups.
 - Dependências ausentes não são instaladas.
-- O pacote inicial não inclui dados, bancos, ZIM, dicionários ou PatternStores.
+- Comparação de versões de projeto e restrições de dependências aceita somente versões numéricas pontuadas; zeros finais são normalizados. Pré-lançamentos, epochs, versões locais e marcadores PEP 440 continuam fora do escopo.
+- O pacote inicial não inclui dados, bancos, ZIM, dicionários ou PatternStores. O validador também impõe a allowlist de extensões e diretórios; não confia que o ZIP tenha sido produzido pelo gerador oficial.
 - O destino precisa ser uma raiz identificável do Thotharchive com pyproject.toml; suporte a wheel sem esse arquivo limita-se à leitura da versão CLI, não à aplicação de atualizações.
 - Validar o Update Manager não substitui testes de regressão da GUI, pipeline, codec e busca em cada plataforma.
