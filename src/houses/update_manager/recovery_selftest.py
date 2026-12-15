@@ -1,0 +1,128 @@
+"""Autotestes UP-5: rollback apenas em instalações temporárias."""
+from __future__ import annotations
+
+import json
+import tempfile
+from pathlib import Path
+
+from .applicator import apply_update_package
+from .applicator_selftest import _zip
+from .errors import UpdateError
+from .journal import OperationLock
+from .recovery import rollback_update_transaction
+
+
+def _project(root: Path) -> None:
+    root.mkdir()
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "thotharchive"\nversion = "1.0.0"\n',
+        encoding="utf-8",
+    )
+    (root / "src").mkdir()
+    (root / "src" / "existing.py").write_bytes(b"old-content")
+
+
+def _apply(base: Path, name: str = "package.zip") -> tuple[Path, dict]:
+    root = base / "project"
+    _project(root)
+    package = base / name
+    _zip(package, {
+        "src/existing.py": b"updated-content",
+        "src/new_module.py": b"NEW = True\n",
+    })
+    result = apply_update_package(package, root, replace_existing=True)
+    return root, result
+
+
+def run_recovery_self_tests() -> dict[str, str]:
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-basic-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        result = rollback_update_transaction(root, applied["transaction_id"])
+        assert result["rolled_back"] and result["state"] == "ROLLED_BACK"
+        assert (root / "src" / "existing.py").read_bytes() == b"old-content"
+        assert not (root / "src" / "new_module.py").exists()
+        repeated = rollback_update_transaction(root, applied["transaction_id"])
+        assert repeated["already_rolled_back"] is True
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-conflict-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        created = root / "src" / "new_module.py"
+        created.write_bytes(b"local-edit")
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+            assert exc.details.get("cause") == "E_CONFLICT"
+        else:
+            raise AssertionError("Rollback sobrescreveu arquivo alterado localmente")
+        assert created.read_bytes() == b"local-edit"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-backup-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        backup = Path(applied["backup_directory"]) / "src" / "existing.py"
+        backup.write_bytes(b"corrupted")
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+            assert exc.details.get("cause") == "E_HASH"
+        else:
+            raise AssertionError("Backup corrompido foi utilizado")
+        assert (root / "src" / "existing.py").read_bytes() == b"updated-content"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-crash-window-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        journal_path = Path(applied["journal"])
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        journal["state"] = "RECOVERY_REQUIRED"
+        # Simula encerramento após replace atômico, antes de atualizar status.
+        journal["metadata"]["files"][0]["status"] = "prepared"
+        journal_path.write_text(json.dumps(journal), encoding="utf-8")
+        result = rollback_update_transaction(root, applied["transaction_id"])
+        assert result["state"] == "ROLLED_BACK"
+        assert (root / "src" / "existing.py").read_bytes() == b"old-content"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-lock-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        try:
+            with OperationLock(root, "test-holder"):
+                rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+        else:
+            raise AssertionError("Rollback concorrente não respeitou o lock")
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-legacy-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        journal_path = Path(applied["journal"])
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        journal["state"] = "RECOVERY_REQUIRED"
+        journal["metadata"].pop("file_plan_complete")
+        journal_path.write_text(json.dumps(journal), encoding="utf-8")
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+        else:
+            raise AssertionError("Journal UP-4 incompleto foi aceito para rollback")
+
+    return {
+        "rollback_replace_and_create": "OK",
+        "rollback_idempotent": "OK",
+        "reject_post_update_edit": "OK",
+        "reject_corrupt_backup": "OK",
+        "recover_apply_crash_window": "OK",
+        "operation_lock": "OK",
+        "reject_legacy_incomplete_journal": "OK",
+    }
+
+
+if __name__ == "__main__":
+    for name, status in run_recovery_self_tests().items():
+        print(f"{name}: {status}")
