@@ -55,7 +55,7 @@ def normalize_package_path(value: str) -> str:
 
 def resolve_package_target(root: Path, relative_path: str) -> Path:
     """Resolve um destino autorizado e confirma que continua dentro da raiz."""
-    normalized = normalize_package_path(relative_path)
+    normalized = validate_package_file_path(relative_path)
     root_resolved = Path(root).resolve()
     target = root_resolved.joinpath(*normalized.split("/"))
 
@@ -74,7 +74,7 @@ def resolve_package_target(root: Path, relative_path: str) -> Path:
         raise UpdateError(E_PATH, f"Destino escapa da raiz: {relative_path!r}") from exc
 
     # Também valida o destino real, não apenas o caminho textual do manifesto.
-    normalize_package_path(resolved_relative.as_posix())
+    validate_package_file_path(resolved_relative.as_posix())
     return target
 
 
@@ -99,8 +99,10 @@ def validate_package_file_path(value: str) -> str:
         allowed = {".html", ".css", ".js"} if normalized.casefold().startswith(frontend_prefix) else {".py", ".pyi", ".c", ".h", ".hpp"}
     elif top in {"utils", "thirdparty"}:
         allowed = {".py", ".pyi"}
+    elif normalized.casefold() in ALLOWED_FILES:
+        allowed = {Path(normalized).suffix.casefold()}
     else:
-        allowed = {""}
+        allowed = set()
     if suffix not in allowed:
         raise UpdateError(E_PATH, f"Extensão não autorizada para o destino do pacote: {value!r}")
     return normalized
