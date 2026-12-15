@@ -26,7 +26,7 @@ from .errors import (
 )
 from .file_ops import atomic_write_bytes
 from .integrity import sha256_file
-from .journal import TransactionJournal
+from .journal import OperationLock, TransactionJournal
 from .manifest import ManifestFile, UpdateManifest, parse_manifest
 from .paths import resolve_package_target
 
@@ -368,48 +368,54 @@ def _save_backup(path: Path, content: bytes) -> None:
         raise UpdateError(E_IO, f"Falha ao preservar backup {path}: {exc}") from exc
 
 
-def apply_update_package(
+def _apply_update_package_locked(
     package_path: str | Path,
     project_root: str | Path,
     *,
     replace_existing: bool = False,
 ) -> dict[str, Any]:
-    """Aplica pacote após preflight; preserva cópias anteriores, sem rollback UP-5."""
+    """Implementação interna; o lock da instalação é mantido pelo wrapper."""
     plan = _preflight(package_path, project_root, replace_existing=replace_existing)
     if sha256_file(plan.archive) != plan.archive_sha256:
         raise UpdateError(E_HASH, "O pacote mudou após a validação.")
 
     transaction_id = uuid.uuid4().hex
     journal = TransactionJournal.create(plan.root, transaction_id)
+    file_records = []
+    for item in plan.files:
+        file_records.append({
+            "path": item.entry.path,
+            "action": item.action,
+            "old_sha256": item.existing_sha256,
+            "new_sha256": item.entry.sha256,
+            "backup": f"backup/{item.entry.path}" if item.action == "replace" else None,
+            "status": "unchanged" if item.action == "unchanged" else "planned",
+        })
     journal.data["metadata"] = {
         "project": plan.manifest.project,
         "previous_version": plan.current_version,
         "applied_version": plan.manifest.project_version,
         "source_commit": plan.manifest.source_commit,
         "archive_sha256": plan.archive_sha256,
-        "files": [],
+        "file_plan_complete": True,
+        "files": file_records,
     }
     journal._save()
-    journal.transition("VALIDATED", detail="Preflight integral concluído.")
+    journal.transition("VALIDATED", detail="Preflight integral e plano completo de arquivos persistidos.")
     journal.transition("APPLYING", detail="Início da aplicação por arquivo.")
 
     backup_root = journal.directory / "backup"
     try:
         with zipfile.ZipFile(plan.archive, "r") as archive:
-            for item in plan.files:
+            for index, item in enumerate(plan.files):
+                record = journal.data["metadata"]["files"][index]
                 if item.action == "unchanged":
-                    journal.data["metadata"]["files"].append({
-                        "path": item.entry.path, "action": "unchanged",
-                        "old_sha256": item.existing_sha256, "new_sha256": item.entry.sha256,
-                    })
-                    journal._save()
                     continue
 
                 payload = archive.read(item.zip_name)
                 if len(payload) != item.entry.size or hashlib.sha256(payload).hexdigest() != item.entry.sha256:
                     raise UpdateError(E_HASH, f"Conteúdo mudou durante a aplicação: {item.entry.path}.")
 
-                backup_relative = None
                 if item.action == "replace":
                     if item.existing_sha256 is None or not item.target.is_file() or sha256_file(item.target) != item.existing_sha256:
                         raise UpdateError(E_CONFLICT, f"Arquivo mudou após preflight: {item.entry.path}.")
@@ -417,7 +423,8 @@ def apply_update_package(
                     _save_backup(backup_path, item.target.read_bytes())
                     if sha256_file(backup_path) != item.existing_sha256:
                         raise UpdateError(E_HASH, f"Backup não confere: {item.entry.path}.")
-                    backup_relative = backup_path.relative_to(journal.directory).as_posix()
+                record["status"] = "prepared"
+                journal._save()
 
                 atomic_write_bytes(
                     plan.root,
@@ -425,13 +432,7 @@ def apply_update_package(
                     payload,
                     expected_existing_sha256=item.existing_sha256 if item.action == "replace" else None,
                 )
-                journal.data["metadata"]["files"].append({
-                    "path": item.entry.path,
-                    "action": item.action,
-                    "old_sha256": item.existing_sha256,
-                    "new_sha256": item.entry.sha256,
-                    "backup": backup_relative,
-                })
+                record["status"] = "applied"
                 journal._save()
 
         journal.transition("APPLIED", detail="Todos os arquivos foram aplicados e registrados.")
@@ -453,3 +454,18 @@ def apply_update_package(
         "state": journal.state,
     })
     return report
+
+
+
+def apply_update_package(
+    package_path: str | Path,
+    project_root: str | Path,
+    *,
+    replace_existing: bool = False,
+) -> dict[str, Any]:
+    """Aplica pacote sob lock exclusivo e persiste o plano antes das escritas."""
+    root = Path(project_root).resolve()
+    with OperationLock(root, "apply"):
+        return _apply_update_package_locked(
+            package_path, root, replace_existing=replace_existing
+        )
