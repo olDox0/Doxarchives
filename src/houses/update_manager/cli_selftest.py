@@ -167,10 +167,23 @@ def run_cli_self_tests() -> dict[str, str]:
 
         directory_archive = base / "directory-not-zip"
         directory_archive.mkdir()
-        io_failure = runner.invoke(
+        invalid_path = runner.invoke(
             update_group,
             ["validate", str(directory_archive), "--root", str(valid_root)],
         )
+        assert invalid_path.exit_code == 3, invalid_path.output + repr(invalid_path.exception)
+
+        io_archive = base / "artifacts" / "io-test.zip"
+        io_build = _build(runner, valid_root, io_archive)
+        assert io_build.exit_code == 0, io_build.output + repr(io_build.exception)
+        with patch(
+            "src.houses.update_manager.applicator.sha256_file",
+            side_effect=OSError("simulated I/O failure"),
+        ):
+            io_failure = runner.invoke(
+                update_group,
+                ["validate", str(io_archive), "--root", str(valid_root)],
+            )
         assert io_failure.exit_code == 5, io_failure.output + repr(io_failure.exception)
 
         missing_options = runner.invoke(update_group, ["build"])
