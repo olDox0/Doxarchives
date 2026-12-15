@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .applicator import apply_update_package, validate_update_package, _version_tuple, _compare_versions, _satisfies_version
 from .errors import UpdateError
+from .paths import resolve_package_target
 
 
 def _zip(path: Path, files: dict[str, bytes], *, manifest_override: dict | None = None) -> None:
@@ -200,6 +201,17 @@ def run_applicator_self_tests() -> dict[str, str]:
                 assert exc.code == expected_code, (relative, exc.code)
             else:
                 raise AssertionError(f"Caminho fora da política foi aceito: {relative}")
+
+    root_package = base / "root-file.zip"
+    _zip(root_package, {"thoth_cli.py": b"# packaged entrypoint\\n"})
+    root_plan = validate_update_package(root_package, root)
+    assert root_plan["valid"] is True and root_plan["create_count"] == 1
+    try:
+        resolve_package_target(root, "src/native/module.png")
+    except UpdateError as exc:
+        assert exc.code == "E_PATH"
+    else:
+        raise AssertionError("Resolvedor aceitou extensão fora da allowlist")
 
     assert _version_tuple("1.0") == _version_tuple("1.0.0")
     assert _compare_versions(_version_tuple("1.0"), _version_tuple("1.0.0")) == 0
