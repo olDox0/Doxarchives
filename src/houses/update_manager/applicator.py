@@ -85,6 +85,7 @@ def _satisfies_version(version: str, specification: str) -> bool:
             raise ValueError(f"restrição de versão não suportada: {clause!r}")
         operator, required_text = match.group(1), match.group(2)
         required = _version_tuple(required_text)
+        required_parts = tuple(int(part) for part in required_text.split("."))
         wildcard = clause.endswith(".*")
         if wildcard and operator not in {"==", "!="}:
             raise ValueError(f"wildcard inválido: {clause!r}")
@@ -104,7 +105,7 @@ def _satisfies_version(version: str, specification: str) -> bool:
         elif operator == "<":
             passed = _compare_versions(current, required) < 0
         else:
-            upper = required[:-2] + (required[-2] + 1,) if len(required) > 1 else (required[0] + 1,)
+            upper = required_parts[:-2] + (required_parts[-2] + 1,) if len(required_parts) > 1 else (required_parts[0] + 1,)
             passed = _compare_versions(current, required) >= 0 and _compare_versions(current, upper) < 0
         if not passed:
             return False
