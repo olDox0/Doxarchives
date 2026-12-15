@@ -20,7 +20,7 @@ from .paths import resolve_package_target
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _ALLOWED_STATES = {
-    "VALIDATED", "APPLYING", "APPLIED", "ROLLING_BACK",
+    "CREATED", "VALIDATED", "APPLYING", "APPLIED", "ROLLING_BACK",
     "FAILED", "RECOVERY_REQUIRED",
 }
 
