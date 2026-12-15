@@ -216,10 +216,16 @@ def generate_update_package(project_root: str | Path, output_path: str | Path) -
     """Gera ZIP v1 reproduzível e relatório JSON; saída fica fora da árvore do projeto."""
     root = Path(project_root).resolve()
     if not root.is_dir(): raise UpdateError(E_IO, f"Raiz inválida: {root}")
-    output = Path(output_path).expanduser().resolve()
-    try: output.relative_to(root)
+    output_candidate = Path(os.path.abspath(Path(output_path).expanduser()))
+    try: output_candidate.relative_to(root)
     except ValueError: pass
     else: raise UpdateError(E_PATH, "ZIP/relatório devem ficar fora da árvore do projeto.")
+    if output_candidate.is_symlink():
+        raise UpdateError(E_PATH, "O caminho de saída não pode ser symlink.")
+    output = output_candidate.resolve(strict=False)
+    try: output.relative_to(root)
+    except ValueError: pass
+    else: raise UpdateError(E_PATH, "O destino resolvido fica dentro da árvore do projeto.")
     if output.suffix.casefold() != ".zip": raise UpdateError(E_PATH, "Saída deve terminar em .zip.")
     output.parent.mkdir(parents=True, exist_ok=True)
     if _git(root, "status", "--porcelain"):
