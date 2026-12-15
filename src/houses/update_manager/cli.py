@@ -289,7 +289,13 @@ def _transaction_command(
         return
 
     action = recover_update_transaction if recover else rollback_update_transaction
-    result = _run(lambda: action(project_root, transaction_id))
+    result = _run(
+        lambda: action(
+            project_root,
+            transaction_id,
+            expected_inspection=report,
+        )
+    )
     click.echo("Recuperação concluída." if recover else "Rollback concluído.")
     click.echo(f"  Estado: {result['state']}")
     click.echo(f"  Transação: {result['transaction_id']}")
