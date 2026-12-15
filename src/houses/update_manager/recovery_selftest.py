@@ -60,7 +60,7 @@ def run_recovery_self_tests() -> dict[str, str]:
         assert created.read_bytes() == b"local-edit"
         # Após resolver o conflito restaurando o conteúdo aplicado, a mesma
         # transação pode continuar sem repetir operações já concluídas.
-        created.write_bytes(b"NEW = True\\n")
+        created.write_bytes(b"NEW = True\n")
         resumed = rollback_update_transaction(root, applied["transaction_id"])
         assert resumed["state"] == "ROLLED_BACK"
 
