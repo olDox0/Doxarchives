@@ -63,6 +63,7 @@ def run_applicator_self_tests() -> dict[str, str]:
         plan = validate_update_package(package, root, replace_existing=True)
         assert plan["valid"] is True
         assert plan["create_count"] == 1 and plan["replace_count"] == 1
+        assert not (root / ".thoth-update").exists(), "Preflight não pode gravar no projeto"
 
         result = apply_update_package(package, root, replace_existing=True)
         assert result["applied"] is True and result["state"] == "APPLIED"
@@ -117,6 +118,63 @@ def run_applicator_self_tests() -> dict[str, str]:
         else:
             raise AssertionError("Entrada ZIP não listada no manifesto foi aceita")
 
+        files = {"src/a.py": b"payload"}
+        entries = [{
+            "path": "src/a.py", "size": len(files["src/a.py"]),
+            "sha256": "0" * 64, "role": "python_source",
+        }]
+        bad_hash_manifest = {
+            "manifest_format": "thotharchive.update/v1",
+            "project": "thotharchive", "project_version": "2.0.0",
+            "source_commit": "1234567890abcdef1234567890abcdef12345678",
+            "runtime": {"python": ">=3.10"},
+            "dependencies": {"python": [], "external": []}, "files": entries,
+        }
+        bad_hash = base / "bad-hash.zip"
+        _zip(bad_hash, files, manifest_override=bad_hash_manifest)
+        try:
+            validate_update_package(bad_hash, root)
+        except UpdateError as exc:
+            assert exc.code == "E_HASH"
+        else:
+            raise AssertionError("Hash divergente foi aceito")
+
+        incompatible_manifest = {
+            **bad_hash_manifest,
+            "runtime": {"python": ">=99.0"},
+            "files": [{
+                "path": "src/a.py", "size": len(files["src/a.py"]),
+                "sha256": hashlib.sha256(files["src/a.py"]).hexdigest(),
+                "role": "python_source",
+            }],
+        }
+        incompatible = base / "incompatible.zip"
+        _zip(incompatible, files, manifest_override=incompatible_manifest)
+        try:
+            validate_update_package(incompatible, root)
+        except UpdateError as exc:
+            assert exc.code == "E_COMPATIBILITY"
+        else:
+            raise AssertionError("Runtime Python incompatível foi aceito")
+
+        protected_manifest = {
+            **incompatible_manifest,
+            "runtime": {"python": ">=3.10"},
+            "files": [{
+                "path": "data/private.db", "size": len(files["src/a.py"]),
+                "sha256": hashlib.sha256(files["src/a.py"]).hexdigest(),
+                "role": "database",
+            }],
+        }
+        protected = base / "protected.zip"
+        _zip(protected, {"data/private.db": files["src/a.py"]}, manifest_override=protected_manifest)
+        try:
+            validate_update_package(protected, root)
+        except UpdateError as exc:
+            assert exc.code == "E_PROTECTED"
+        else:
+            raise AssertionError("Destino protegido foi aceito")
+
     return {
         "zip_manifest_hash": "OK",
         "preflight_conflicts": "OK",
@@ -124,6 +182,10 @@ def run_applicator_self_tests() -> dict[str, str]:
         "backup_snapshot": "OK",
         "unchanged_files": "OK",
         "reject_unlisted_entry": "OK",
+        "reject_hash_mismatch": "OK",
+        "reject_python_mismatch": "OK",
+        "reject_protected_target": "OK",
+        "preflight_read_only": "OK",
     }
 
 
