@@ -372,9 +372,16 @@ def _apply_update_package_locked(
     project_root: str | Path,
     *,
     replace_existing: bool = False,
+    expected_validation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Implementação interna; o lock da instalação é mantido pelo wrapper."""
     plan = _preflight(package_path, project_root, replace_existing=replace_existing)
+    current_validation = _plan_report(plan)
+    if expected_validation is not None and current_validation != expected_validation:
+        raise UpdateError(
+            E_CONFLICT,
+            "O pacote ou o plano de arquivos mudou após a confirmação; aplicação cancelada. Valide novamente.",
+        )
     if sha256_file(plan.archive) != plan.archive_sha256:
         raise UpdateError(E_HASH, "O pacote mudou após a validação.")
 
@@ -470,10 +477,18 @@ def apply_update_package(
     project_root: str | Path,
     *,
     replace_existing: bool = False,
+    expected_validation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Aplica pacote sob lock exclusivo e persiste o plano antes das escritas."""
+    """Aplica pacote sob lock exclusivo e persiste o plano antes das escritas.
+
+    Quando expected_validation é fornecido, o plano é recalculado sob lock e
+    precisa corresponder integralmente ao preflight confirmado pelo chamador.
+    """
     root = Path(project_root).resolve()
     with OperationLock(root, "apply"):
         return _apply_update_package_locked(
-            package_path, root, replace_existing=replace_existing
+            package_path,
+            root,
+            replace_existing=replace_existing,
+            expected_validation=expected_validation,
         )
