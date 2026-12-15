@@ -58,9 +58,20 @@ class _UpdatePlan:
 
 
 def _version_tuple(value: str) -> tuple[int, ...]:
-    if not isinstance(value, str) or not re.fullmatch(r"\d+(?:\.\d+)*", value):
+    if not isinstance(value, str) or not re.fullmatch(r"\\d+(?:\\.\\d+)*", value):
         raise ValueError(f"versão não suportada pelo verificador mínimo: {value!r}")
-    return tuple(int(part) for part in value.split("."))
+    parts = [int(part) for part in value.split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def _compare_versions(left: tuple[int, ...], right: tuple[int, ...]) -> int:
+    """Compara versões numéricas tratando zeros finais como equivalentes."""
+    width = max(len(left), len(right))
+    a = left + (0,) * (width - len(left))
+    b = right + (0,) * (width - len(right))
+    return (a > b) - (a < b)
 
 
 def _satisfies_version(version: str, specification: str) -> bool:
@@ -81,20 +92,20 @@ def _satisfies_version(version: str, specification: str) -> bool:
             equal = current[:len(required)] == required
             passed = equal if operator == "==" else not equal
         elif operator == "==":
-            passed = current == required
+            passed = _compare_versions(current, required) == 0
         elif operator == "!=":
-            passed = current != required
+            passed = _compare_versions(current, required) != 0
         elif operator == ">=":
-            passed = current >= required
+            passed = _compare_versions(current, required) >= 0
         elif operator == "<=":
-            passed = current <= required
+            passed = _compare_versions(current, required) <= 0
         elif operator == ">":
-            passed = current > required
+            passed = _compare_versions(current, required) > 0
         elif operator == "<":
-            passed = current < required
+            passed = _compare_versions(current, required) < 0
         else:
             upper = required[:-2] + (required[-2] + 1,) if len(required) > 1 else (required[0] + 1,)
-            passed = current >= required and current < upper
+            passed = _compare_versions(current, required) >= 0 and _compare_versions(current, upper) < 0
         if not passed:
             return False
     return True
@@ -150,7 +161,7 @@ def _check_runtime_and_version(manifest: UpdateManifest, root: Path) -> str | No
     current_version = _read_project_version(root)
     if current_version is not None:
         try:
-            if package_version < _version_tuple(current_version):
+            if _compare_versions(package_version, _version_tuple(current_version)) < 0:
                 raise UpdateError(
                     E_COMPATIBILITY,
                     f"Downgrade recusado: instalado {current_version}, pacote {manifest.project_version}.",
