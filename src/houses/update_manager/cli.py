@@ -178,6 +178,23 @@ def apply_command(package_path: Path, root: Path, replace_existing: bool) -> Non
         f"substituir={validation['replace_count']}, "
         f"inalterados={validation['unchanged_count']}"
     )
+    changes = [item for item in validation["files"] if item["action"] != "unchanged"]
+    if changes:
+        click.echo("  Alterações propostas:")
+        for item in changes:
+            if item["action"] == "replace":
+                click.echo(
+                    f"    SUBSTITUIR {item['path']} "
+                    f"(atual={item['existing_sha256']}, pacote={item['sha256']})"
+                )
+            else:
+                click.echo(f"    CRIAR {item['path']} (sha256={item['sha256']})")
+    else:
+        click.echo("  Nenhum arquivo precisa ser criado ou substituído.")
+    if validation["dependencies_checked"]:
+        click.echo("  Dependências Python verificadas (não instaladas):")
+        for item in validation["dependencies_checked"]:
+            click.echo(f"    - {item}")
     if validation["external_dependencies"]:
         click.echo("  Dependências externas (não instaladas):")
         for item in validation["external_dependencies"]:
