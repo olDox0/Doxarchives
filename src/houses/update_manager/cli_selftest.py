@@ -1,11 +1,12 @@
-"""Autotestes da CLI UP-6B; todos os projetos e pacotes são temporários."""
+"""Autotestes da CLI UP-6B/UP-6C; todos os projetos e pacotes são temporários."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 import tempfile
-from unittest.mock import patch
 from pathlib import Path
+from unittest.mock import patch
 
 from click.testing import CliRunner
 
@@ -203,7 +204,6 @@ def run_cli_self_tests() -> dict[str, str]:
         assert target_file.read_text(encoding="utf-8") == "VALUE = 1\n"
         journals = list((target / ".thoth-update" / "transactions").glob("*/journal.json"))
         assert len(journals) == 1
-        import json
         journal = json.loads(journals[0].read_text(encoding="utf-8"))
         assert journal["state"] == "APPLIED"
         backup = journals[0].parent / "backup" / "src" / "sample.py"
