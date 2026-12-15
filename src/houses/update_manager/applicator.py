@@ -58,7 +58,7 @@ class _UpdatePlan:
 
 
 def _version_tuple(value: str) -> tuple[int, ...]:
-    if not isinstance(value, str) or not re.fullmatch(r"\\d+(?:\\.\\d+)*", value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d+(?:\.\d+)*", value):
         raise ValueError(f"versão não suportada pelo verificador mínimo: {value!r}")
     parts = [int(part) for part in value.split(".")]
     while len(parts) > 1 and parts[-1] == 0:
