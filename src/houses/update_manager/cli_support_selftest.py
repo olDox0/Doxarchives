@@ -12,7 +12,7 @@ from .cli_support import read_project_metadata, read_project_version, resolve_pr
 def _project(root: Path, *, name: str = "thotharchive", version: str = "1.0.0") -> Path:
     root.mkdir(parents=True, exist_ok=True)
     (root / "pyproject.toml").write_text(
-        f'[project]\\nname = "{name}"\\nversion = "{version}"\\n',
+        f'[project]\nname = "{name}"\nversion = "{version}"\n',
         encoding="utf-8",
     )
     return root
@@ -40,7 +40,7 @@ def run_cli_support_self_tests() -> dict[str, str]:
         _rejects(resolve_project_root, _project(base / "bad-version", version="v1"))
         malformed = base / "malformed"
         malformed.mkdir()
-        (malformed / "pyproject.toml").write_text("[project\\n", encoding="utf-8")
+        (malformed / "pyproject.toml").write_text("[project\n", encoding="utf-8")
         _rejects(resolve_project_root, malformed)
         not_project = base / "file-root"
         not_project.write_text("not a directory", encoding="utf-8")
