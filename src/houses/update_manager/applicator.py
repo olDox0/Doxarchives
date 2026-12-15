@@ -391,8 +391,12 @@ def _apply_update_package_locked(
             "backup": f"backup/{item.entry.path}" if item.action == "replace" else None,
             "status": "unchanged" if item.action == "unchanged" else "planned",
         })
+    file_plan_identity = [
+        {key: record.get(key) for key in ("path", "action", "old_sha256", "new_sha256", "backup")}
+        for record in file_records
+    ]
     file_plan_bytes = json.dumps(
-        file_records, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        file_plan_identity, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
     journal.data["metadata"] = {
         "project": plan.manifest.project,
