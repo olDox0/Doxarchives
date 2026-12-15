@@ -181,7 +181,7 @@ def run_applicator_self_tests() -> dict[str, str]:
         root = base / "project"
         root.mkdir()
         (root / "pyproject.toml").write_text(
-            '[project]\\nname = "thotharchive"\\nversion = "1.0.0"\\n',
+            '[project]\nname = "thotharchive"\nversion = "1.0.0"\n',
             encoding="utf-8",
         )
         invalid_paths = (
@@ -208,6 +208,8 @@ def run_applicator_self_tests() -> dict[str, str]:
     assert not _satisfies_version("1.5.0", "~=1.4.0")
     assert _satisfies_version("1.9.0", "~=1.4")
     assert not _satisfies_version("2.0.0", "~=1.4")
+    assert _satisfies_version("1.0.4", "==1.0.*")
+    assert not _satisfies_version("1.1.0", "==1.0.*")
 
     return {
         "zip_manifest_hash": "OK",
@@ -219,9 +221,10 @@ def run_applicator_self_tests() -> dict[str, str]:
         "reject_hash_mismatch": "OK",
         "reject_python_mismatch": "OK",
         "reject_protected_target": "OK",
-        "preflight_read_only": "OK",\n        "shared_path_allowlist": "OK",\n        "numeric_version_semantics": "OK",
+        "preflight_read_only": "OK",
+        "shared_path_allowlist": "OK",
+        "numeric_version_semantics": "OK",
     }
-
 
 if __name__ == "__main__":
     for name, status in run_applicator_self_tests().items():
