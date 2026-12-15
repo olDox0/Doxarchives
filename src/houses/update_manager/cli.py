@@ -1,4 +1,4 @@
-"""Interface Click para geração e validação de pacotes (UP-6B)."""
+"""Interface Click para geração, validação e aplicação de pacotes (UP-6B/UP-6C)."""
 
 from __future__ import annotations
 
