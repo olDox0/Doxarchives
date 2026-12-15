@@ -99,8 +99,13 @@ class TransactionJournal:
             raise UpdateError(E_ROLLBACK, "Formato de journal desconhecido.")
         if data.get("transaction_id") != transaction_id or data.get("state") not in STATES:
             raise UpdateError(E_ROLLBACK, "Identidade ou estado do journal inválido.")
-        if not isinstance(data.get("events"), list) or not data["events"]:
+        events = data.get("events")
+        if not isinstance(events, list) or not events:
             raise UpdateError(E_ROLLBACK, "Histórico de eventos do journal inválido.")
+        if any(not isinstance(event, dict) or event.get("state") not in STATES for event in events):
+            raise UpdateError(E_ROLLBACK, "Evento inválido no histórico do journal.")
+        if events[-1].get("state") != data["state"]:
+            raise UpdateError(E_ROLLBACK, "Estado atual diverge do último evento do journal.")
         if not isinstance(data.get("metadata"), dict):
             raise UpdateError(E_ROLLBACK, "Metadados da transação ausentes ou inválidos.")
         journal.data = data
@@ -157,8 +162,11 @@ class OperationLock:
         base = self.root / ".thoth-update"
         if base.is_symlink():
             raise UpdateError(E_ROLLBACK, "Symlink não permitido na raiz do gerenciador.")
-        base.mkdir(parents=True, exist_ok=True)
-        if self.path.is_symlink():
+        try:
+            base.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise UpdateError(E_IO, f"Diretório do gerenciador indisponível: {exc}") from exc
+        if not base.is_dir() or self.path.is_symlink():
             raise UpdateError(E_ROLLBACK, "Lock é symlink; operação recusada.")
         payload = json.dumps({
             "token": self.token,
@@ -184,7 +192,10 @@ class OperationLock:
             try:
                 if self.path.is_symlink() or not self.path.is_file():
                     raise UpdateError(E_ROLLBACK, "Lock operacional foi alterado durante a operação.")
-                data = json.loads(self.path.read_text(encoding="utf-8"))
+                try:
+                    data = json.loads(self.path.read_text(encoding="utf-8"))
+                except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                    raise UpdateError(E_ROLLBACK, f"Lock ilegível; arquivo preservado: {exc}") from exc
                 if data.get("token") != self.token:
                     raise UpdateError(E_ROLLBACK, "Token do lock não corresponde; lock preservado.")
                 self.path.unlink()
