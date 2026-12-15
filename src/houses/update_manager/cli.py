@@ -1,4 +1,4 @@
-"""Interface Click para geração, validação e aplicação de pacotes (UP-6B/UP-6C)."""
+"""Interface Click para build, validate, apply, rollback e recover (UP-6B–UP-6D)."""
 
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def _print_validation_report(report: dict) -> None:
 
 @click.group("update")
 def update_group():
-    """Geração e inspeção segura de pacotes Thotharchive."""
+    """Operações seguras de atualização do Thotharchive."""
 
 
 @update_group.command("build")
