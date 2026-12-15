@@ -16,6 +16,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from utils.doxcolors import Fore, Style
 from src.houses.update_manager.cli_support import read_cli_version
+from src.houses.update_manager.cli import register_update_commands
 
 CLI_VERSION = read_cli_version(PROJECT_ROOT)
 
