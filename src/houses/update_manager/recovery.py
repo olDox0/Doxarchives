@@ -235,3 +235,34 @@ def rollback_update_transaction(project_root: str | Path, transaction_id: str) -
 def recover_update_transaction(project_root: str | Path, transaction_id: str) -> dict[str, Any]:
     """Alias operacional: recupera uma transação interrompida por rollback."""
     return rollback_update_transaction(project_root, transaction_id)
+
+
+def inspect_update_transaction(project_root: str | Path, transaction_id: str) -> dict[str, Any]:
+    """Lê e valida o journal/plano sem adquirir lock nem modificar a instalação."""
+    journal = TransactionJournal.load(project_root, transaction_id)
+    records = _validate_file_plan(journal)
+    metadata = journal.data["metadata"]
+    return {
+        "transaction_id": transaction_id,
+        "state": journal.state,
+        "created_at": journal.data["created_at"],
+        "updated_at": journal.data["updated_at"],
+        "project": metadata.get("project"),
+        "previous_version": metadata.get("previous_version"),
+        "applied_version": metadata.get("applied_version"),
+        "source_commit": metadata.get("source_commit"),
+        "archive_sha256": metadata.get("archive_sha256"),
+        "file_count": len(records),
+        "create_count": sum(item["action"] == "create" for item in records),
+        "replace_count": sum(item["action"] == "replace" for item in records),
+        "unchanged_count": sum(item["action"] == "unchanged" for item in records),
+        "files": [
+            {
+                "path": item["path"],
+                "action": item["action"],
+                "status": item.get("status"),
+            }
+            for item in records
+        ],
+        "events": list(journal.data["events"]),
+    }
