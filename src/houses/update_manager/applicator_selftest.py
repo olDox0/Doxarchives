@@ -207,11 +207,11 @@ def run_applicator_self_tests() -> dict[str, str]:
         root = base / "project"
         root.mkdir()
         (root / "pyproject.toml").write_text(
-            '[project]\\nname = "thotharchive"\\nversion = "1.0.0"\\n',
+            '[project]\nname = "thotharchive"\nversion = "1.0.0"\n',
             encoding="utf-8",
         )
         root_package = base / "root-file.zip"
-        _zip(root_package, {"thoth_cli.py": b"# packaged entrypoint\\n"})
+        _zip(root_package, {"thoth_cli.py": b"# packaged entrypoint\n"})
         root_plan = validate_update_package(root_package, root)
         assert root_plan["valid"] is True and root_plan["create_count"] == 1
         try:
