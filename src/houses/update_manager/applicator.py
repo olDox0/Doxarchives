@@ -182,7 +182,7 @@ def _check_runtime_and_version(manifest: UpdateManifest, root: Path) -> str | No
 
 def _check_case_collisions(root: Path, relative: str) -> None:
     current = root
-    for part in relative.split("/")[:-1]:
+    for part in relative.split("/"):
         if not current.is_dir():
             return
         try:
