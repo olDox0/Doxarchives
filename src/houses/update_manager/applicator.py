@@ -94,7 +94,7 @@ def _satisfies_version(version: str, specification: str) -> bool:
         elif operator == "<":
             passed = current < required
         else:
-            upper = required[:-1] + (required[-1] + 1,) if len(required) > 1 else (required[0] + 1,)
+            upper = required[:-2] + (required[-2] + 1,) if len(required) > 1 else (required[0] + 1,)
             passed = current >= required and current < upper
         if not passed:
             return False
