@@ -1,4 +1,4 @@
-"""Núcleo do gerenciador de atualizações do Thotharchive (UP-2 a UP-4)."""
+"""Núcleo do gerenciador de atualizações do Thotharchive (UP-2 a UP-5)."""
 
 from .errors import UpdateError
 from .integrity import sha256_bytes, sha256_file, sha256_stream
