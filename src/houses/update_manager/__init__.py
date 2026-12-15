@@ -8,11 +8,11 @@ from .paths import normalize_package_path, resolve_package_target, validate_uniq
 from .generator import generate_update_package
 from .applicator import apply_update_package, validate_update_package
 from .recovery import recover_update_transaction, rollback_update_transaction
-from .cli_support import read_project_metadata, read_project_version, resolve_project_root
+from .cli_support import read_cli_version, read_project_metadata, read_project_version, resolve_project_root
 
 __all__ = [
     "ManifestFile", "UpdateError", "UpdateManifest", "apply_update_package", "atomic_write_bytes", "generate_update_package", "normalize_package_path",
     "parse_manifest", "resolve_package_target", "sha256_bytes", "sha256_file", "validate_update_package",
     "recover_update_transaction", "rollback_update_transaction",
-    "sha256_stream", "validate_unique_paths", "read_project_metadata", "read_project_version", "resolve_project_root",
+    "sha256_stream", "validate_unique_paths", "read_cli_version", "read_project_metadata", "read_project_version", "resolve_project_root",
 ]
