@@ -333,6 +333,35 @@ def run_cli_self_tests() -> dict[str, str]:
         assert target_file.read_text(encoding="utf-8") == "VALUE = 99\n"
         results["cli_recover_resumes_interrupted_rollback"] = "OK"
 
+    with tempfile.TemporaryDirectory(prefix="thoth-up6d-journal-race-") as temp:
+        base = Path(temp)
+        source = _make_project(base / "source")
+        archive = base / "artifacts" / "update.zip"
+        built = _build(runner, source, archive)
+        assert built.exit_code == 0, built.output + repr(built.exception)
+
+        target = _make_project(base / "target")
+        target_file = target / "src" / "sample.py"
+        target_file.write_text("VALUE = 99\n", encoding="utf-8")
+        applied = apply_update_package(archive, target, replace_existing=True)
+        transaction_id = applied["transaction_id"]
+
+        def change_journal_after_confirmation(*args, **kwargs):
+            journal = TransactionJournal.load(target, transaction_id)
+            journal.transition("ROLLING_BACK", detail="simulated concurrent operator")
+            return True
+
+        with patch("src.houses.update_manager.cli.click.confirm", side_effect=change_journal_after_confirmation):
+            raced = runner.invoke(
+                update_group,
+                ["rollback", transaction_id, "--root", str(target)],
+            )
+        assert raced.exit_code == 4, raced.output + repr(raced.exception)
+        assert "journal mudou após a confirmação" in raced.output
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 1\n"
+        assert TransactionJournal.load(target, transaction_id).state == "ROLLING_BACK"
+        results["cli_rollback_rejects_journal_change_after_confirmation"] = "OK"
+
     return results
 
 
