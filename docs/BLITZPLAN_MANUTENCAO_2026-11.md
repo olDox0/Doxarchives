@@ -747,7 +747,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Limites desta entrega:** backups são preservados, mas ainda não há rotina de rollback nem retomada automática de journal interrompido. O estado `RECOVERY_REQUIRED` exige intervenção; UP-5 implementará recuperação e reversibilidade. O UP-4 não instala dependências, não executa o instalador Kiwix, não toca em `data/` e não integra a CLI.
 
-**Autotestes UP-4:** `applicator_selftest.py` usa somente projetos e ZIPs temporários; cobre conflito padrão, substituição explícita, criação, arquivo inalterado, snapshot de backup, journal e entrada não listada no manifesto. Validação no Windows/Python 3.12.4 ainda pendente.
+**Autotestes UP-4:** `applicator_selftest.py` usa somente projetos e ZIPs temporários; cobre preflight sem escrita, conflito padrão, substituição explícita, criação, arquivo inalterado, snapshot de backup, journal, colisão por caixa, entrada extra, hash divergente, Python incompatível e destino protegido. Validação no Windows/Python 3.12.4 ainda pendente.
 
 **Saída:** API de validação e aplicação controlada disponível na branch `feature/update-manager-core`; aguarda compilação e autotestes locais antes de ser considerada concluída.
 
