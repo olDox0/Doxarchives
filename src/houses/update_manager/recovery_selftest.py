@@ -58,6 +58,11 @@ def run_recovery_self_tests() -> dict[str, str]:
         else:
             raise AssertionError("Rollback sobrescreveu arquivo alterado localmente")
         assert created.read_bytes() == b"local-edit"
+        # Após resolver o conflito restaurando o conteúdo aplicado, a mesma
+        # transação pode continuar sem repetir operações já concluídas.
+        created.write_bytes(b"NEW = True\\n")
+        resumed = rollback_update_transaction(root, applied["transaction_id"])
+        assert resumed["state"] == "ROLLED_BACK"
 
     with tempfile.TemporaryDirectory(prefix="thoth-up5-backup-") as temp:
         base = Path(temp)
@@ -71,6 +76,25 @@ def run_recovery_self_tests() -> dict[str, str]:
             assert exc.details.get("cause") == "E_HASH"
         else:
             raise AssertionError("Backup corrompido foi utilizado")
+        assert (root / "src" / "existing.py").read_bytes() == b"updated-content"
+        backup.write_bytes(b"old-content")
+        resumed = rollback_update_transaction(root, applied["transaction_id"])
+        assert resumed["state"] == "ROLLED_BACK"
+        assert (root / "src" / "existing.py").read_bytes() == b"old-content"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up5-plan-integrity-") as temp:
+        base = Path(temp)
+        root, applied = _apply(base)
+        journal_path = Path(applied["journal"])
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        journal["metadata"]["files"][0]["new_sha256"] = "0" * 64
+        journal_path.write_text(json.dumps(journal), encoding="utf-8")
+        try:
+            rollback_update_transaction(root, applied["transaction_id"])
+        except UpdateError as exc:
+            assert exc.code == "E_ROLLBACK"
+        else:
+            raise AssertionError("Plano de arquivos alterado foi aceito")
         assert (root / "src" / "existing.py").read_bytes() == b"updated-content"
 
     with tempfile.TemporaryDirectory(prefix="thoth-up5-crash-window-") as temp:
@@ -121,6 +145,9 @@ def run_recovery_self_tests() -> dict[str, str]:
         "rollback_idempotent": "OK",
         "reject_post_update_edit": "OK",
         "reject_corrupt_backup": "OK",
+        "resume_after_conflict_resolution": "OK",
+        "resume_after_backup_repair": "OK",
+        "reject_tampered_file_plan": "OK",
         "recover_apply_crash_window": "OK",
         "operation_lock": "OK",
         "reject_legacy_incomplete_journal": "OK",
