@@ -184,9 +184,12 @@ def apply_command(package_path: Path, root: Path, replace_existing: bool) -> Non
             click.echo(f"    - {item}")
 
     if validation["replace_count"] and not replace_existing:
-        raise click.ClickException(
-            "O plano contém substituições. Repita com --replace-existing para autorizar "
-            "a substituição e confirme novamente."
+        raise UpdateCliError(
+            UpdateError(
+                E_CONFLICT,
+                "O plano contém substituições. Repita com --replace-existing para autorizar "
+                "a substituição e confirme novamente.",
+            )
         )
 
     if not click.confirm("Aplicar este pacote nesta instalação?", default=False):
