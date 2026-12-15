@@ -11,13 +11,17 @@ ALLOWED_ROOTS = frozenset({"src", "utils", "thirdparty"})
 ALLOWED_FILES = frozenset(
     {"thoth_cli.py", "pyproject.toml", "requirements.txt", "metalcraft.toml"}
 )
-PROTECTED_PARTS = frozenset(
-    {"data", ".git", ".venv", "venv", ".doxoade", ".doxoade_cache", ".thoth-update", "__pycache__", ".cache", ".pytest_cache", "tests", "experiments", "build", "dist", "logs", "telemetry", "recovery_zone", "regression_tests", "pytest_temp_dir"}
-)
+PROTECTED_PARTS = frozenset({
+    "data", ".git", ".venv", "venv", ".doxoade", ".doxoade_cache",
+    ".thoth-update", "__pycache__", ".cache", ".pytest_cache", "tests",
+    "experiments", "build", "dist", "logs", "telemetry", "recovery_zone",
+    "regression_tests", "pytest_temp_dir",
+})
 PROTECTED_SUFFIXES = (
     ".db", ".db-shm", ".db-wal", ".db-journal", ".sqlite", ".sqlite3",
     ".sqlite-shm", ".sqlite-wal", ".sqlite-journal", ".zim", ".zdict",
-    ".ptst", ".log", ".jsonl", ".nxa", ".cache", ".pyc", ".exe", ".dll", ".pyd", ".so", ".dylib", ".o", ".obj",
+    ".ptst", ".log", ".jsonl", ".nxa", ".cache", ".pyc",
+    ".exe", ".dll", ".pyd", ".so", ".dylib", ".o", ".obj",
 )
 _WINDOWS_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$", re.I)
 _INVALID_WINDOWS = set('<>:"|?*')
@@ -96,7 +100,11 @@ def validate_package_file_path(value: str) -> str:
     top = folded[0]
     if top == "src":
         frontend_prefix = "src/houses/benzaiten_gui/frontend/"
-        allowed = {".html", ".css", ".js"} if normalized.casefold().startswith(frontend_prefix) else {".py", ".pyi", ".c", ".h", ".hpp"}
+        allowed = (
+            {".html", ".css", ".js"}
+            if normalized.casefold().startswith(frontend_prefix)
+            else {".py", ".pyi", ".c", ".h", ".hpp"}
+        )
     elif top in {"utils", "thirdparty"}:
         allowed = {".py", ".pyi"}
     elif normalized.casefold() in ALLOWED_FILES:
@@ -109,7 +117,7 @@ def validate_package_file_path(value: str) -> str:
 
 
 def validate_unique_paths(paths: list[str]) -> list[str]:
-    """Normaliza caminhos e rejeita colisões ignorando caixa (Windows)."""
+    """Valida caminhos de pacote, normaliza e rejeita colisões de caixa (Windows)."""
     normalized = [validate_package_file_path(path) for path in paths]
     seen: set[str] = set()
     for path in normalized:
