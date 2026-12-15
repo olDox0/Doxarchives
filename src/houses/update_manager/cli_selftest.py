@@ -295,6 +295,14 @@ def run_cli_self_tests() -> dict[str, str]:
         applied = apply_update_package(archive, target, replace_existing=True)
         transaction_id = applied["transaction_id"]
 
+        wrong_state = runner.invoke(
+            update_group,
+            ["recover", transaction_id, "--root", str(target)],
+            input="y\n",
+        )
+        assert wrong_state.exit_code == 6
+        assert "recover só retoma rollback interrompido" in wrong_state.output
+
         target_file.write_text("LOCAL EDIT\n", encoding="utf-8")
         interrupted = runner.invoke(
             update_group,
@@ -304,14 +312,6 @@ def run_cli_self_tests() -> dict[str, str]:
         assert interrupted.exit_code == 6, interrupted.output + repr(interrupted.exception)
         assert target_file.read_text(encoding="utf-8") == "LOCAL EDIT\n"
         assert TransactionJournal.load(target, transaction_id).state == "RECOVERY_REQUIRED"
-
-        wrong_state = runner.invoke(
-            update_group,
-            ["recover", transaction_id, "--root", str(target)],
-            input="y\n",
-        )
-        assert wrong_state.exit_code == 6
-        assert "recover só retoma rollback interrompido" in wrong_state.output
 
         target_file.write_text("VALUE = 1\n", encoding="utf-8")
         cancelled = runner.invoke(
