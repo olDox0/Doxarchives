@@ -14,11 +14,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from utils.doxcolors import Fore, Style
+from utils.doxcolors import Fore, Style\nfrom src.houses.update_manager.cli_support import read_project_version\n\nCLI_VERSION = read_project_version(PROJECT_ROOT)
 
 
 @click.group()
-@click.version_option(version="2.0.0", prog_name="thotharch")
+@click.version_option(version=CLI_VERSION, prog_name="thotharch")
 def cli():
     """📖 Thotharchive v2 — Motor de Conhecimento Soberano."""
     pass
