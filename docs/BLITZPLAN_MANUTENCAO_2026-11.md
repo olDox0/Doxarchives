@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2 concluída e validada no Windows/Python 3.12.4; UP-3 implementada, com validação no ambiente-alvo pendente.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2 concluída e validada no Windows/Python 3.12.4; UP-3 validada no Windows/Python 3.12.4 e pacote real gerado; UP-4 implementada, com validação local pendente.
 
 ---
 
@@ -584,7 +584,7 @@ Nenhum patch funcional ou migração de banco está autorizado por esta seção 
 
 ## 12. Frente UP — Pacotes de atualização
 
-**Status:** UP-0 concluído; UP-1 definido; UP-2 concluída; UP-3 implementada e em validação.  
+**Status:** UP-0 a UP-3 concluídos; UP-4 implementada e aguardando validação local.  
 **Objetivo:** construir um fluxo simples para gerar, validar, aplicar e reverter pacotes de atualização do código do Thotharchive/DoxArchives.
 
 ### 12.1. Estratégia e limites
@@ -639,8 +639,8 @@ O manifesto conceitual terá o formato `thotharchive.update/v1` e identificará 
 - `pyproject.toml` será a fonte única da versão do projeto; a CLI deverá obter sua versão dos metadados do pacote, eliminando a divergência observada entre `1.0.0` e `2.0.0`.
 - Dependências Python do runtime deverão ser declaradas e verificadas antes da aplicação. Na v1, o aplicador não instalará dependências automaticamente; instalação será uma ação explícita e separada.
 - `libzim` será opcional, destinado a diagnóstico/testes e não exigido pelo runtime principal. A inspeção encontrou imports somente em `tests/test_libzim_diag.py` e `tests/test_zim_reader.py`, sem import no código de produção Python. O leitor ZIM próprio permanece o caminho principal.
-- `kiwix-tools` não substitui isoladamente `libzim`: sua cadeia inclui `libkiwix` e `libzim`. `zimdump` pertence ao projeto `openzim/zim-tools`; eventual uso será integração externa opcional, por ferramenta instalada/compilada no sistema, não vendorizada nem instalada automaticamente.
-- O instalador atual em `thirdparty/installer.py`, que baixa um release de `kiwix-tools` e procura `zimdump.exe`, deverá ser reavaliado durante implementação. Confirmar a disponibilidade dos artefatos e a estratégia por plataforma antes de alterar o instalador.
+- `kiwix-tools` não substitui isoladamente `libzim`: sua cadeia inclui `libkiwix` e `libzim`. `zimdump` pertence ao projeto `openzim/zim-tools`; a integração deve continuar opcional e dependente de ferramenta externa por plataforma.
+- O código legado atual em `thirdparty/installer.py` baixa um ZIP de `kiwix-tools`, extrai-o com `extractall()` e procura `zimdump.exe`. Além disso, `extractor_kiwix.py` aciona esse instalador automaticamente quando o executável não existe. Esse comportamento existente não é executado pelo gerenciador de atualizações; a revisão do instalador e a retirada/alteração do auto-install ficam fora do UP-4 e exigem etapa própria.
 - WebView2 e componentes nativos Doxoade/Benzaiten são requisitos externos declarados; não serão empacotados como dependências Python.
 
 **Validação obrigatória do pacote:** rejeitar manifesto inválido/incompleto, caminhos absolutos, traversal (`..`), caminhos Windows inválidos, entradas duplicadas, symlinks, arquivos ausentes, tamanho divergente, hash divergente, destinos não autorizados/protegidos, incompatibilidade de Python e dependências requeridas ausentes. Rejeitar ZIP criptografado, estruturalmente inválido ou com expansão/tamanho acima dos limites definidos pelo validador, para mitigar ZIP bombs.
@@ -707,13 +707,15 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Saída:** núcleo modular disponível na branch `feature/update-manager-core`; autotestes internos e compilação validados no ambiente Windows de referência.
 
-**UP-3 — Gerador (implementação concluída; validação local pendente)**
+**UP-3 — Gerador (concluído e validado)**
 
 - [x] Gerar pacote ZIP v1 a partir de uma árvore Git definida.
 - [x] Aplicar regras explícitas de inclusão e exclusão.
 - [x] Criar manifesto com versão do `pyproject.toml`, commit Git, runtime, dependências, tamanhos, SHA-256 e papel de cada arquivo.
 - [x] Verificar a estrutura ZIP, o manifesto, os tamanhos e os hashes antes de publicar a saída.
 - [x] Produzir relatório JSON da geração com inventário incluído e excluído.
+- [x] Validar compilação e autotestes integrados no Windows/Python 3.12.4.
+- [x] Gerar e inspecionar um pacote real do repositório.
 
 **Implementação:** `src/houses/update_manager/generator.py`, função `generate_update_package(project_root, output_path)`. O pacote contém `manifest.json` e `payload/<caminho-relativo>`; o relatório é gravado ao lado do ZIP como `<nome>.report.json`.
 
@@ -721,21 +723,33 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Reprodutibilidade e integridade:** ordenação estável, timestamps ZIP fixos e compressão determinística; os arquivos são novamente conferidos durante a escrita e o ZIP é reaberto para validar manifesto, tamanho e SHA-256. O relatório identifica cada arquivo elegível excluído e a razão.
 
-**Autotestes:** `generator_selftest.py` constrói um repositório Git sintético em diretório temporário, verifica exclusões, manifesto, relatório e igualdade de SHA-256 entre duas gerações. Não indexa nem acessa bancos reais. A execução no ambiente Python 3.13.5 isolado passou; validação integrada no Windows/Python 3.12.4 permanece pendente.
+**Autotestes e validação local:** `generator_selftest.py` constrói um repositório Git sintético em diretório temporário, verifica exclusões, manifesto, relatório e igualdade de SHA-256 entre duas gerações. No Windows/Python 3.12.4, `compileall` e `python -m src.houses.update_manager.selftest` passaram com `manifest`, `path_policy`, `sha256`, `file_ops`, `journal`, `generator`, `reproducibility`, `exclusions` e `report` — todos OK.
 
-**Limites:** UP-3 somente gera e inspeciona o próprio pacote. Não lê pacotes externos, não aplica atualizações, não instala dependências, não executa rollback e não integra a CLI. Essas responsabilidades permanecem em UP-4, UP-5 e UP-6.
+**Geração real:** pacote gerado a partir do commit `37877eb`, com 111 arquivos, 5 exclusões, payload de 721.890 bytes e ZIP de 253.021 bytes. A revisão do relatório confirmou que quatro `__init__.py` vazios da árvore frontend são dispensáveis: os consumidores usam arquivos HTML/CSS/JS por caminho, sem import desses subpacotes. `thirdparty/installer.py` permanece incluído porque `extractor_kiwix.py` o importa no caminho legado de auto-instalação. Sua inclusão no ZIP não executa o instalador; o risco de download/extract/replace permanece uma pendência separada.
 
-**Saída:** gerador ZIP v1 e relatório reproduzível disponíveis na branch `feature/update-manager-core`.
+**Limites:** UP-3 somente gera e inspeciona pacotes; não aplica atualizações, instala dependências, executa rollback ou integra a CLI.
 
-**UP-4 — Validador e aplicador**
+**Saída:** gerador ZIP v1 validado no ambiente-alvo e pacote real revisado na branch `feature/update-manager-core`.
 
-- [ ] Validar estrutura, manifesto, hashes, compatibilidade e destinos antes de escrever.
-- [ ] Detectar conflitos e arquivos protegidos.
-- [ ] Aplicar os arquivos de maneira controlada.
-- [ ] Registrar versão anterior, versão aplicada e resultado.
-- [ ] Interromper a aplicação em caso de erro impeditivo, sem declarar sucesso parcial.
+**UP-4 — Validador e aplicador (implementação concluída; validação local pendente)**
 
-**Saída:** fluxo de atualização executável e observável.
+- [x] Validar estrutura ZIP, manifesto, entradas, tamanhos, CRC, hashes e limites de expansão.
+- [x] Rejeitar ZIP criptografado, entradas extras/ausentes/duplicadas, symlinks e métodos de compressão não permitidos.
+- [x] Verificar compatibilidade de Python, versão do projeto e dependências Python antes de escrever.
+- [x] Detectar destinos protegidos, symlinks locais, colisões de caixa e conflitos de arquivos existentes.
+- [x] Fazer preflight completo antes de criar journal ou alterar arquivos do projeto.
+- [x] Aplicar arquivos novos ou substituições explicitamente autorizadas, usando escrita atômica por arquivo.
+- [x] Registrar versão anterior/aplicada, commit, hash do pacote, ação por arquivo e estado da transação.
+- [x] Preservar snapshot dos arquivos substituídos em `.thoth-update/transactions/<id>/backup/`.
+- [x] Marcar transação como `RECOVERY_REQUIRED` quando a aplicação é interrompida após iniciar.
+
+**Implementação:** `src/houses/update_manager/applicator.py` expõe `validate_update_package()` e `apply_update_package()`. O validador não altera o projeto. O aplicador repete o preflight e exige `replace_existing=True` para substituir um arquivo existente cujo hash difere do pacote; por padrão, esse caso é conflito. Arquivos já idênticos são ignorados. Dependências ausentes/incompatíveis e downgrade são rejeitados. O verificador de versões atual suporta especificações numéricas comuns; marcadores PEP 508 e versões não numéricas são recusados de forma fechada, não ignorados.
+
+**Limites desta entrega:** backups são preservados, mas ainda não há rotina de rollback nem retomada automática de journal interrompido. O estado `RECOVERY_REQUIRED` exige intervenção; UP-5 implementará recuperação e reversibilidade. O UP-4 não instala dependências, não executa o instalador Kiwix, não toca em `data/` e não integra a CLI.
+
+**Autotestes UP-4:** `applicator_selftest.py` usa somente projetos e ZIPs temporários; cobre conflito padrão, substituição explícita, criação, arquivo inalterado, snapshot de backup, journal e entrada não listada no manifesto. Validação no Windows/Python 3.12.4 ainda pendente.
+
+**Saída:** API de validação e aplicação controlada disponível na branch `feature/update-manager-core`; aguarda compilação e autotestes locais antes de ser considerada concluída.
 
 **UP-5 — Recuperação e reversibilidade**
 
