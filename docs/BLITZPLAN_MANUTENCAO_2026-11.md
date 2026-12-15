@@ -839,8 +839,8 @@ O caminho de `--out` deve ficar fora da raiz do projeto. `build` exige working t
 **Uso:**
 
 ```bat
-thotharch update apply ..\\thotharchive-update.zip --root .
-thotharch update apply ..\\thotharchive-update.zip --root . --replace-existing
+thotharch update apply ..\thotharchive-update.zip --root .
+thotharch update apply ..\thotharchive-update.zip --root . --replace-existing
 ```
 
 A segunda forma só deve ser usada quando o operador revisou os arquivos que serão substituídos. A CLI não instala dependências, não remove arquivos ausentes do pacote e não executa Kiwix installer. A transação e os backups são preservados para rollback explícito.
