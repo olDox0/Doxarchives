@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada na branch de trabalho, aguardando validação local; UP-6B–UP-6E pendentes.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada na branch de trabalho, aguardando validação local; UP-6C–UP-6E pendentes.
 
 ---
 
@@ -783,7 +783,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **UP-6 — Consolidação**
 
-**UP-6A — Contrato de raiz e versão (implementada; validação local pendente)**
+**UP-6A — Contrato de raiz e versão (concluída e validada)**
 
 - [x] Definir a resolução de raiz por caminho explícito e validar diretório, `pyproject.toml`, nome do projeto e versão.
 - [x] Recusar raiz ou `pyproject.toml` apontados por symlink.
@@ -796,9 +796,33 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Implementação:** `src/houses/update_manager/cli_support.py` expõe `resolve_project_root()`, `read_project_metadata()`, `read_project_version()` e `read_cli_version()`. `thoth_cli.py` usa `read_cli_version(PROJECT_ROOT)` para alimentar `click.version_option`. O helper suporta Python 3.10 por meio da dependência declarada `toml`, e Python 3.11+ via `tomllib`.
 
-**Limites:** UP-6A não registra comandos `update`, não altera o fluxo de aplicação/rollback e não instala dependências. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+**Validação local:** no Windows/Python 3.12.4, `compileall`, `cli_support_selftest.py`, a suíte integrada UP-2–UP-6A e os comandos `python thoth_cli.py --version` / `thotharch --version` passaram; ambos exibiram `1.0.0`.
 
-**UP-6B — Build e validate:** pendente.  
+**Limites:** UP-6A não registra comandos `update`, não altera o fluxo de aplicação/rollback e não instala dependências.
+
+**UP-6B — Build e validate (implementada; validação local pendente)**
+
+- [x] Registrar o grupo `thotharch update` na CLI principal.
+- [x] Implementar `update build --root ROOT --out ARQUIVO.zip`, com relatório JSON ao lado do ZIP.
+- [x] Exigir raiz explícita e manter ZIP/relatório fora da árvore do projeto.
+- [x] Implementar `update validate PACOTE.zip --root ROOT` como preflight somente leitura.
+- [x] Exibir versão instalada/do pacote, commit, SHA-256, contagens de criação/substituição/inalterados e dependências.
+- [x] Permitir `--replace-existing` somente para simular o plano de validação; isso não aplica a substituição.
+- [x] Definir códigos de saída: 2 argumentos; 3 pacote/compatibilidade; 4 conflito; 5 erro operacional de I/O; 6 recuperação/lock.
+- [x] Adicionar autotestes da CLI com repositórios Git, ZIPs e instalações temporários.
+
+**Uso:**
+
+```bat
+thotharch update build --root . --out ..\thotharchive-update.zip
+thotharch update validate ..\thotharchive-update.zip --root .
+```
+
+O caminho de `--out` deve ficar fora da raiz do projeto. `build` exige working tree Git limpa e não executa instalação. `validate` não grava no destino, não cria journal, não instala dependências e não executa o pacote. `--replace-existing` apenas permite inspecionar um plano que contém substituições; aplicação e confirmação pertencem à UP-6C.
+
+**Limites:** UP-6B não aplica pacotes, não executa rollback/recuperação e não instala dependências. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+
+
 **UP-6C — Apply e confirmação:** pendente.  
 **UP-6D — Rollback e recover:** pendente.  
 **UP-6E — Consolidação e documentação operacional:** pendente.
