@@ -7,6 +7,7 @@ from pathlib import Path
 import click
 
 from .applicator import apply_update_package, validate_update_package
+from .recovery import inspect_update_transaction, recover_update_transaction, rollback_update_transaction
 from .cli_support import resolve_project_root
 from .errors import (
     E_COMPATIBILITY,
@@ -232,6 +233,98 @@ def apply_command(package_path: Path, root: Path, replace_existing: bool) -> Non
         f"substituídos={report['replace_count']}, "
         f"inalterados={report['unchanged_count']}"
     )
+
+
+
+def _transaction_command(
+    transaction_id: str,
+    root: Path,
+    *,
+    recover: bool,
+) -> None:
+    """Inspeciona e confirma uma operação de rollback/recovery."""
+    project_root = _run(lambda: resolve_project_root(root))
+    report = _run(lambda: inspect_update_transaction(project_root, transaction_id))
+    state = report["state"]
+
+    if recover and state not in {"ROLLING_BACK", "RECOVERY_REQUIRED"}:
+        raise UpdateCliError(
+            UpdateError(
+                E_ROLLBACK,
+                "recover só retoma rollback interrompido; "
+                f"estado atual da transação: {state}. Use rollback se deseja iniciar uma reversão.",
+            )
+        )
+
+    operation = "Retomar rollback" if recover else "Reverter atualização"
+    click.echo(f"Transação: {report['transaction_id']}")
+    click.echo(f"  Estado: {state}")
+    click.echo(f"  Projeto: {report['project']}")
+    click.echo(
+        f"  Versão: {report['previous_version'] or 'desconhecida'} "
+        f"-> {report['applied_version'] or 'desconhecida'}"
+    )
+    click.echo(f"  Commit de origem: {report['source_commit'] or 'não informado'}")
+    click.echo(f"  SHA-256 do pacote: {report['archive_sha256'] or 'não informado'}")
+    click.echo(
+        "  Plano original: "
+        f"criados={report['create_count']}, "
+        f"substituídos={report['replace_count']}, "
+        f"inalterados={report['unchanged_count']}"
+    )
+    affected = [item for item in report["files"] if item["action"] != "unchanged"]
+    if affected:
+        click.echo("  Arquivos afetados:")
+        for item in affected:
+            click.echo(f"    {item['action'].upper()} {item['path']} [status={item['status']}]")
+    else:
+        click.echo("  A transação não alterou arquivos.")
+
+    if not recover and state == "ROLLED_BACK":
+        click.echo("A transação já está totalmente revertida; nenhuma ação necessária.")
+        return
+
+    if not click.confirm(f"{operation} nesta instalação?", default=False):
+        click.echo("Operação cancelada; nenhuma alteração foi realizada.")
+        return
+
+    action = recover_update_transaction if recover else rollback_update_transaction
+    result = _run(lambda: action(project_root, transaction_id))
+    click.echo("Recuperação concluída." if recover else "Rollback concluído.")
+    click.echo(f"  Estado: {result['state']}")
+    click.echo(f"  Transação: {result['transaction_id']}")
+    click.echo(
+        "  Resultado: "
+        f"restaurados={result.get('restored', 0)}, "
+        f"removidos={result.get('removed', 0)}, "
+        f"inalterados={result.get('unchanged', 0)}"
+    )
+
+
+@update_group.command("rollback")
+@click.argument("transaction_id")
+@click.option(
+    "--root",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    help="Raiz da instalação Thotharchive que contém a transação.",
+)
+def rollback_command(transaction_id: str, root: Path) -> None:
+    """Reverte uma atualização aplicada, preservando journal e backups."""
+    _transaction_command(transaction_id, root, recover=False)
+
+
+@update_group.command("recover")
+@click.argument("transaction_id")
+@click.option(
+    "--root",
+    required=True,
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    help="Raiz da instalação Thotharchive que contém o rollback interrompido.",
+)
+def recover_command(transaction_id: str, root: Path) -> None:
+    """Retoma rollback interrompido; não retoma aplicação de pacotes."""
+    _transaction_command(transaction_id, root, recover=True)
 
 
 def register_update_commands(root_group: click.Group) -> None:
