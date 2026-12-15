@@ -194,7 +194,8 @@ def run_recovery_self_tests() -> dict[str, str]:
         "reject_tampered_file_plan": "OK",
         "recover_apply_crash_window": "OK",
         "operation_lock": "OK",
-        "reject_legacy_incomplete_journal": "OK",\n        "reject_malformed_file_record": "OK",
+        "reject_legacy_incomplete_journal": "OK",
+        "reject_malformed_file_record": "OK",
     }
 
 
