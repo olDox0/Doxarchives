@@ -35,13 +35,16 @@ def _validate_file_plan(journal: TransactionJournal) -> list[dict[str, Any]]:
     # interrompido pode, portanto, omitir a última escrita. Recusar rollback
     # nesses casos é mais seguro do que declarar recuperação completa.
     plan_complete = metadata.get("file_plan_complete")
+    if "file_plan_complete" in metadata and plan_complete is not True:
+        raise UpdateError(E_ROLLBACK, "Marcador de completude do plano inválido.")
     if plan_complete is not True and journal.state != "APPLIED":
         raise UpdateError(
             E_ROLLBACK,
             "Journal legado sem plano completo; não é possível provar que todos os arquivos alterados estão registrados.",
         )
     if plan_complete is True:
-        if metadata.get("file_plan_count") != len(records):
+        plan_count = metadata.get("file_plan_count")
+        if isinstance(plan_count, bool) or not isinstance(plan_count, int) or plan_count != len(records):
             raise UpdateError(E_ROLLBACK, "Quantidade de arquivos diverge do plano persistido.")
         expected_plan_hash = metadata.get("file_plan_sha256")
         plan_identity = [
