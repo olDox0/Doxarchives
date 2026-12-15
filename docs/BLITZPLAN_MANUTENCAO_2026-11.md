@@ -6,7 +6,7 @@
 **Baseline documental/UP:** `53ea17f` — contrato UP-0/UP-1 consolidado, 2026-12-14  
 **Ambiente de referência:** Bluebaby, Windows 10 build 26300, Python 3.12.4  
 **Protocolo:** ProDeNov (documento de referência fornecido pelo mantenedor)  
-**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada na branch de trabalho, aguardando validação local; UP-6C–UP-6E pendentes.
+**Estado:** UP-0 concluído; UP-1 definido; UP-2, UP-3 e UP-4 concluídas e validadas no Windows/Python 3.12.4; UP-5 implementada e validada localmente no Windows/Python 3.12.4; UP-6A implementada e validada localmente no Windows/Python 3.12.4; UP-6B implementada e validada localmente no Windows/Python 3.12.4; UP-6C implementada na branch de trabalho, aguardando validação local; UP-6D–UP-6E pendentes.
 
 ---
 
@@ -800,7 +800,7 @@ O reprocessamento do banco permanece separado da atualização do código. O nov
 
 **Limites:** UP-6A não registra comandos `update`, não altera o fluxo de aplicação/rollback e não instala dependências.
 
-**UP-6B — Build e validate (implementada; validação local pendente)**
+**UP-6B — Build e validate (concluída e validada)**
 
 - [x] Registrar o grupo `thotharch update` na CLI principal.
 - [x] Implementar `update build --root ROOT --out ARQUIVO.zip`, com relatório JSON ao lado do ZIP.
@@ -820,14 +820,38 @@ thotharch update validate ..\thotharchive-update.zip --root .
 
 O caminho de `--out` deve ficar fora da raiz do projeto. `build` exige working tree Git limpa e não executa instalação. `validate` não grava no destino, não cria journal, não instala dependências e não executa o pacote. `--replace-existing` apenas permite inspecionar um plano que contém substituições; aplicação e confirmação pertencem à UP-6C.
 
-**Limites:** UP-6B não aplica pacotes, não executa rollback/recuperação e não instala dependências. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+**Validação local:** no Windows/Python 3.12.4, `compileall`, `cli_selftest.py`, a suíte integrada UP-2–UP-6B, geração real do ZIP e validação real do pacote passaram. O pacote de 119 arquivos retornou `criar=0`, `substituir=0`, `inalterados=119`; nenhuma alteração foi feita na instalação.
+
+**Limites:** UP-6B não aplica pacotes, não executa rollback/recuperação e não instala dependências.
 
 
-**UP-6C — Apply e confirmação:** pendente.  
+**UP-6C — Apply e confirmação (implementada; validação local pendente)**
+
+- [x] Registrar `update apply PACOTE.zip --root ROOT` na CLI.
+- [x] Executar preflight completo antes de solicitar confirmação; exibir versões, commit, SHA-256 e plano de arquivos.
+- [x] Exigir confirmação explícita com padrão negativo; recusa/cancelamento não cria journal nem altera a instalação.
+- [x] Exigir `--replace-existing` quando o plano contiver substituições, além da confirmação explícita.
+- [x] Aplicar exclusivamente pela API pública `apply_update_package()`; sem escrita direta pela CLI.
+- [x] Vincular a confirmação ao relatório completo de validação, incluindo hashes anteriores dos destinos; o aplicador recalcula o plano sob lock e recusa se pacote/plano divergir.
+- [x] Exibir ID da transação, journal, diretório de backup e contagens após aplicação.
+- [x] Adicionar testes temporários para conflito sem autorização, cancelamento, aplicação confirmada, backup/journal e alteração do plano entre confirmação e aplicação.
+
+**Uso:**
+
+```bat
+thotharch update apply ..\\thotharchive-update.zip --root .
+thotharch update apply ..\\thotharchive-update.zip --root . --replace-existing
+```
+
+A segunda forma só deve ser usada quando o operador revisou os arquivos que serão substituídos. A CLI não instala dependências, não remove arquivos ausentes do pacote e não executa Kiwix installer. A transação e os backups são preservados para rollback explícito.
+
+**Limites:** UP-6C não implementa comandos de rollback/recover na CLI; isso pertence à UP-6D. A validação local no Windows/Python 3.12.4 ainda precisa ser executada.
+
+
 **UP-6D — Rollback e recover:** pendente.  
 **UP-6E — Consolidação e documentação operacional:** pendente.
 
-**Saída:** UP-6A validada localmente e UP-6B implementada na branch `feature/update-manager-core`; a nova CLI de build/validate aguarda validação local no Windows/Python 3.12.4.
+**Saída:** UP-6A e UP-6B validadas localmente; UP-6C implementada na branch `feature/update-manager-core` e aguardando validação local no Windows/Python 3.12.4.
 
 ### 12.4. Autotestes internos durante UP
 
