@@ -16,7 +16,7 @@ STATES = frozenset(
 )
 _TRANSITIONS = {
     "CREATED": {"VALIDATED", "FAILED"},
-    "VALIDATED": {"APPLYING", "FAILED"},
+    "VALIDATED": {"APPLYING", "FAILED", "ROLLING_BACK"},
     "APPLYING": {"APPLIED", "ROLLING_BACK", "FAILED", "RECOVERY_REQUIRED"},
     "APPLIED": {"ROLLING_BACK"},
     "ROLLING_BACK": {"ROLLED_BACK", "FAILED", "RECOVERY_REQUIRED"},
@@ -80,6 +80,32 @@ class TransactionJournal:
         journal._save()
         return journal
 
+    @classmethod
+    def load(cls, root: str | Path, transaction_id: str) -> "TransactionJournal":
+        if not isinstance(transaction_id, str) or not _TX_ID.fullmatch(transaction_id):
+            raise UpdateError(E_ROLLBACK, "Identificador de transação inválido.")
+        root_path = Path(root).resolve()
+        if not root_path.is_dir():
+            raise UpdateError(E_IO, f"Raiz do projeto inválida: {root_path}")
+        journal = cls(root_path, transaction_id, {})
+        journal._check_location()
+        if journal.path.is_symlink() or not journal.path.is_file():
+            raise UpdateError(E_ROLLBACK, "Journal ausente, não regular ou symlink.")
+        try:
+            data = json.loads(journal.path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise UpdateError(E_ROLLBACK, f"Journal ilegível ou inválido: {exc}") from exc
+        if not isinstance(data, dict) or data.get("journal_format") != "thotharchive.transaction/v1":
+            raise UpdateError(E_ROLLBACK, "Formato de journal desconhecido.")
+        if data.get("transaction_id") != transaction_id or data.get("state") not in STATES:
+            raise UpdateError(E_ROLLBACK, "Identidade ou estado do journal inválido.")
+        if not isinstance(data.get("events"), list) or not data["events"]:
+            raise UpdateError(E_ROLLBACK, "Histórico de eventos do journal inválido.")
+        if not isinstance(data.get("metadata"), dict):
+            raise UpdateError(E_ROLLBACK, "Metadados da transação ausentes ou inválidos.")
+        journal.data = data
+        return journal
+
     def _check_location(self) -> None:
         current = self.root
         for part in (".thoth-update", "transactions", self.transaction_id):
@@ -112,3 +138,56 @@ class TransactionJournal:
         self.data["updated_at"] = event["at"]
         self.data["events"].append(event)
         self._save()
+
+
+class OperationLock:
+    """Bloqueio exclusivo por instalação; lock órfão exige intervenção manual."""
+
+    def __init__(self, root: str | Path, purpose: str):
+        import uuid
+        self.root = Path(root).resolve()
+        self.path = self.root / ".thoth-update" / "operation.lock"
+        self.token = uuid.uuid4().hex
+        self.purpose = purpose
+        self.acquired = False
+
+    def __enter__(self):
+        if not self.root.is_dir():
+            raise UpdateError(E_IO, f"Raiz do projeto inválida: {self.root}")
+        base = self.root / ".thoth-update"
+        if base.is_symlink():
+            raise UpdateError(E_ROLLBACK, "Symlink não permitido na raiz do gerenciador.")
+        base.mkdir(parents=True, exist_ok=True)
+        if self.path.is_symlink():
+            raise UpdateError(E_ROLLBACK, "Lock é symlink; operação recusada.")
+        payload = json.dumps({
+            "token": self.token,
+            "purpose": self.purpose,
+            "pid": os.getpid(),
+            "created_at": _utc_now(),
+        }).encode("utf-8")
+        try:
+            fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+        except FileExistsError as exc:
+            raise UpdateError(E_ROLLBACK, "Outra operação de atualização/recuperação está ativa ou deixou lock órfão.") from exc
+        except OSError as exc:
+            raise UpdateError(E_IO, f"Não foi possível adquirir lock operacional: {exc}") from exc
+        self.acquired = True
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if self.acquired:
+            try:
+                if self.path.is_symlink() or not self.path.is_file():
+                    raise UpdateError(E_ROLLBACK, "Lock operacional foi alterado durante a operação.")
+                data = json.loads(self.path.read_text(encoding="utf-8"))
+                if data.get("token") != self.token:
+                    raise UpdateError(E_ROLLBACK, "Token do lock não corresponde; lock preservado.")
+                self.path.unlink()
+            finally:
+                self.acquired = False
+        return False
