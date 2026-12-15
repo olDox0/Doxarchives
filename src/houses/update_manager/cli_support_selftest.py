@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from .errors import UpdateError
-from .cli_support import read_project_metadata, read_project_version, resolve_project_root
+from .cli_support import read_cli_version, read_project_metadata, read_project_version, resolve_project_root
 
 
 def _project(root: Path, *, name: str = "thotharchive", version: str = "1.0.0") -> Path:
@@ -32,10 +33,10 @@ def run_cli_support_self_tests() -> dict[str, str]:
         valid = _project(base / "valid")
         resolved = resolve_project_root(valid)
         assert resolved == valid.resolve()
-        assert read_project_version(valid) == "1.0.0"
+        assert read_project_version(valid) == "1.0.0"\n        assert read_cli_version(valid) == "1.0.0"
         assert read_project_metadata(valid)["name"] == "thotharchive"
 
-        _rejects(resolve_project_root, base / "missing")
+        with patch("src.houses.update_manager.cli_support.importlib_metadata.version", return_value="1.0.0"):\n            assert read_cli_version(base / "installed-site-packages") == "1.0.0"\n\n        _rejects(resolve_project_root, base / "missing")
         _rejects(resolve_project_root, _project(base / "wrong-name", name="other"))
         _rejects(resolve_project_root, _project(base / "bad-version", version="v1"))
         malformed = base / "malformed"
@@ -61,7 +62,7 @@ def run_cli_support_self_tests() -> dict[str, str]:
 
     return {
         "cli_root_resolution": "OK",
-        "cli_metadata_version": "OK",
+        "cli_metadata_version": "OK",\n        "cli_installed_metadata_fallback": "OK",
         "cli_reject_invalid_roots": "OK",
         "cli_reject_symlinks": "OK",
     }
