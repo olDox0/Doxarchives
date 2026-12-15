@@ -1,4 +1,4 @@
-"""Autotestes da CLI UP-6B/UP-6C; todos os projetos e pacotes são temporários."""
+"""Autotestes da CLI UP-6B/UP-6D; todos os projetos e pacotes são temporários."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
+from .applicator import apply_update_package
 from .cli import update_group
+from .journal import TransactionJournal
 
 
 def _git(root: Path, *args: str) -> None:
@@ -236,6 +238,100 @@ def run_cli_self_tests() -> dict[str, str]:
         assert target_file.read_text(encoding="utf-8") == "VALUE = 100\n"
         assert not (target / ".thoth-update" / "transactions").exists()
         results["cli_apply_rejects_plan_change_after_confirmation"] = "OK"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up6d-rollback-") as temp:
+        base = Path(temp)
+        source = _make_project(base / "source")
+        archive = base / "artifacts" / "update.zip"
+        built = _build(runner, source, archive)
+        assert built.exit_code == 0, built.output + repr(built.exception)
+
+        target = _make_project(base / "target")
+        target_file = target / "src" / "sample.py"
+        target_file.write_text("VALUE = 99\n", encoding="utf-8")
+        applied = apply_update_package(archive, target, replace_existing=True)
+        transaction_id = applied["transaction_id"]
+
+        cancelled = runner.invoke(
+            update_group,
+            ["rollback", transaction_id, "--root", str(target)],
+            input="n\n",
+        )
+        assert cancelled.exit_code == 0, cancelled.output + repr(cancelled.exception)
+        assert "Operação cancelada" in cancelled.output
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 1\n"
+        journal = TransactionJournal.load(target, transaction_id)
+        assert journal.state == "APPLIED"
+
+        rolled = runner.invoke(
+            update_group,
+            ["rollback", transaction_id, "--root", str(target)],
+            input="y\n",
+        )
+        assert rolled.exit_code == 0, rolled.output + repr(rolled.exception)
+        assert "Rollback concluído" in rolled.output
+        assert "Estado: ROLLED_BACK" in rolled.output
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 99\n"
+
+        repeated = runner.invoke(
+            update_group,
+            ["rollback", transaction_id, "--root", str(target)],
+            input="y\n",
+        )
+        assert repeated.exit_code == 0, repeated.output + repr(repeated.exception)
+        assert "já está totalmente revertida" in repeated.output
+        results["cli_rollback_confirmation_and_idempotency"] = "OK"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up6d-recover-") as temp:
+        base = Path(temp)
+        source = _make_project(base / "source")
+        archive = base / "artifacts" / "update.zip"
+        built = _build(runner, source, archive)
+        assert built.exit_code == 0, built.output + repr(built.exception)
+
+        target = _make_project(base / "target")
+        target_file = target / "src" / "sample.py"
+        target_file.write_text("VALUE = 99\n", encoding="utf-8")
+        applied = apply_update_package(archive, target, replace_existing=True)
+        transaction_id = applied["transaction_id"]
+
+        target_file.write_text("LOCAL EDIT\n", encoding="utf-8")
+        interrupted = runner.invoke(
+            update_group,
+            ["rollback", transaction_id, "--root", str(target)],
+            input="y\n",
+        )
+        assert interrupted.exit_code == 6, interrupted.output + repr(interrupted.exception)
+        assert target_file.read_text(encoding="utf-8") == "LOCAL EDIT\n"
+        assert TransactionJournal.load(target, transaction_id).state == "RECOVERY_REQUIRED"
+
+        wrong_state = runner.invoke(
+            update_group,
+            ["recover", transaction_id, "--root", str(target)],
+            input="y\n",
+        )
+        assert wrong_state.exit_code == 6
+        assert "recover só retoma rollback interrompido" in wrong_state.output
+
+        target_file.write_text("VALUE = 1\n", encoding="utf-8")
+        cancelled = runner.invoke(
+            update_group,
+            ["recover", transaction_id, "--root", str(target)],
+            input="n\n",
+        )
+        assert cancelled.exit_code == 0, cancelled.output + repr(cancelled.exception)
+        assert TransactionJournal.load(target, transaction_id).state == "RECOVERY_REQUIRED"
+
+        recovered = runner.invoke(
+            update_group,
+            ["recover", transaction_id, "--root", str(target)],
+            input="y\n",
+        )
+        assert recovered.exit_code == 0, recovered.output + repr(recovered.exception)
+        assert "Recuperação concluída" in recovered.output
+        assert TransactionJournal.load(target, transaction_id).state == "ROLLED_BACK"
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 99\n"
+        results["cli_recover_resumes_interrupted_rollback"] = "OK"
 
     return results
 
