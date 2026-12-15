@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
@@ -78,6 +77,25 @@ def run_applicator_self_tests() -> dict[str, str]:
 
         same = validate_update_package(package, root, replace_existing=True)
         assert same["unchanged_count"] == 2
+
+        # Arquivos locais que diferem apenas por caixa também são conflitos
+        # em instalações Windows, mesmo quando o autoteste roda em POSIX.
+        case_root = base / "case-project"
+        case_root.mkdir()
+        (case_root / "pyproject.toml").write_text(
+            '[project]\nname = "thotharchive"\nversion = "1.0.0"\n',
+            encoding="utf-8",
+        )
+        (case_root / "src").mkdir()
+        (case_root / "src" / "EXISTING.PY").write_bytes(b"local")
+        case_package = base / "case.zip"
+        _zip(case_package, {"src/existing.py": b"package"})
+        try:
+            validate_update_package(case_package, case_root, replace_existing=True)
+        except UpdateError as exc:
+            assert exc.code == "E_CONFLICT"
+        else:
+            raise AssertionError("Colisão de nome por caixa não foi detectada")
 
     with tempfile.TemporaryDirectory(prefix="thoth-up4-invalid-") as temp:
         base = Path(temp)
