@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+from unittest.mock import patch
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -160,6 +161,80 @@ def run_cli_self_tests() -> dict[str, str]:
         assert result.exit_code == 4, result.output + repr(result.exception)
         assert not archive.exists()
         results["cli_build_requires_clean_tree"] = "OK"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up6c-apply-") as temp:
+        base = Path(temp)
+        source = _make_project(base / "source")
+        archive = base / "artifacts" / "update.zip"
+        built = _build(runner, source, archive)
+        assert built.exit_code == 0, built.output + repr(built.exception)
+
+        target = _make_project(base / "target")
+        target_file = target / "src" / "sample.py"
+        target_file.write_text("VALUE = 99\n", encoding="utf-8")
+
+        denied = runner.invoke(
+            update_group,
+            ["apply", str(archive), "--root", str(target)],
+            input="y\n",
+        )
+        assert denied.exit_code == 4, denied.output + repr(denied.exception)
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 99\n"
+        assert not (target / ".thoth-update").exists()
+
+        cancelled = runner.invoke(
+            update_group,
+            ["apply", str(archive), "--root", str(target), "--replace-existing"],
+            input="n\n",
+        )
+        assert cancelled.exit_code == 0, cancelled.output + repr(cancelled.exception)
+        assert "Aplicação cancelada" in cancelled.output
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 99\n"
+        assert not (target / ".thoth-update").exists()
+
+        applied = runner.invoke(
+            update_group,
+            ["apply", str(archive), "--root", str(target), "--replace-existing"],
+            input="y\n",
+        )
+        assert applied.exit_code == 0, applied.output + repr(applied.exception)
+        assert "Atualização aplicada" in applied.output
+        assert "Transação:" in applied.output
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 1\n"
+        journals = list((target / ".thoth-update" / "transactions").glob("*/journal.json"))
+        assert len(journals) == 1
+        import json
+        journal = json.loads(journals[0].read_text(encoding="utf-8"))
+        assert journal["state"] == "APPLIED"
+        backup = journals[0].parent / "backup" / "src" / "sample.py"
+        assert backup.read_text(encoding="utf-8") == "VALUE = 99\n"
+        results["cli_apply_confirmation_and_backup"] = "OK"
+
+    with tempfile.TemporaryDirectory(prefix="thoth-up6c-plan-change-") as temp:
+        base = Path(temp)
+        source = _make_project(base / "source")
+        archive = base / "artifacts" / "update.zip"
+        built = _build(runner, source, archive)
+        assert built.exit_code == 0, built.output + repr(built.exception)
+
+        target = _make_project(base / "target")
+        target_file = target / "src" / "sample.py"
+        target_file.write_text("VALUE = 99\n", encoding="utf-8")
+
+        def mutate_after_confirmation(*args, **kwargs):
+            target_file.write_text("VALUE = 100\n", encoding="utf-8")
+            return True
+
+        with patch("src.houses.update_manager.cli.click.confirm", side_effect=mutate_after_confirmation):
+            changed = runner.invoke(
+                update_group,
+                ["apply", str(archive), "--root", str(target), "--replace-existing"],
+            )
+        assert changed.exit_code == 4, changed.output + repr(changed.exception)
+        assert "plano de arquivos mudou" in changed.output
+        assert target_file.read_text(encoding="utf-8") == "VALUE = 100\n"
+        assert not (target / ".thoth-update" / "transactions").exists()
+        results["cli_apply_rejects_plan_change_after_confirmation"] = "OK"
 
     return results
 
