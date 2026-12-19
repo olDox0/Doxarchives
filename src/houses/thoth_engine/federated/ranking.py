@@ -8,10 +8,10 @@ from .models import SearchResult
 
 def _identity(result: SearchResult):
     # Hades path is the strongest stable cross-database article identity available.
-    return (
-        result.path.strip().replace("\\", "/").casefold(),
-        result.title.strip().casefold(),
-    )
+    path = result.path.strip().replace("\\", "/").casefold()
+    title = result.title.strip().casefold()
+    # Missing paths are not reliable cross-source identifiers.
+    return (path, title) if path else (f"@{result.source_id}:{result.record_id}", title)
 
 
 def reciprocal_rank_fusion(
