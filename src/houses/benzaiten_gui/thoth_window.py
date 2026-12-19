@@ -25,7 +25,7 @@ from .handlers import make_handlers
 from .core import BenzaitenWindow, DXGUI_ORIGIN
 from .hermes_router import HermesRouter
 from src.houses.thoth_engine.federated import FederatedEngine, HadesSource
-from .federated_bridge import ID_SPACE, serialize_gui_results
+from src.houses.thoth_engine.federated.gui_bridge import ID_SPACE, serialize_gui_results
 
 
 _log = logging.getLogger("thoth.gui")
