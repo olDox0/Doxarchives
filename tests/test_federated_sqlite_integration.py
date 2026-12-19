@@ -115,3 +115,60 @@ def test_pathless_records_from_different_sources_are_not_collapsed():
 
     assert len(results) == 2
     assert {result.source_id for result in results} == {"first", "second"}
+
+
+def test_empty_search_and_punctuation_query_are_safe(tmp_path):
+    db = tmp_path / "hades_query_edges.db"
+    _create_hades(
+        db,
+        [
+            (1, "A/Cpp", "C++ Python", "C++ and Python tooling", "C++ works with Python."),
+        ],
+    )
+    engine = FederatedEngine([HadesSource("edge", db)])
+
+    empty = engine.search("term_that_does_not_exist", limit=10)
+    punctuation = engine.search("C++ / Python", limit=10)
+
+    assert empty.results == ()
+    assert empty.failures == ()
+    assert len(punctuation.results) == 1
+    assert punctuation.results[0].title == "C++ Python"
+
+
+def test_decompression_failure_is_reported_in_snippet_without_losing_hit(tmp_path):
+    db = tmp_path / "hades_bad_blob.db"
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            """
+            CREATE TABLE articles (
+                id INTEGER PRIMARY KEY,
+                path TEXT,
+                title TEXT,
+                compressed_content BLOB,
+                raw_size INTEGER
+            )
+            """
+        )
+        conn.execute(
+            "CREATE VIRTUAL TABLE articles_fts USING fts5(title, summary)"
+        )
+        conn.execute(
+            "INSERT INTO articles VALUES (?, ?, ?, ?, ?)",
+            (7, "A/Broken", "Python broken blob", b"\\x01not-a-valid-pattern-payload", 10),
+        )
+        conn.execute(
+            "INSERT INTO articles_fts(rowid, title, summary) VALUES (?, ?, ?)",
+            (7, "Python broken blob", "Python diagnostic"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    response = FederatedEngine([HadesSource("bad_blob", db)]).search("Python")
+
+    assert len(response.results) == 1
+    assert response.failures == ()
+    assert response.results[0].record_id == 7
+    assert "[Erro na descompressão:" in response.results[0].snippet
