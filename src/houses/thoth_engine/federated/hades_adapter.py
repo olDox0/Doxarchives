@@ -44,6 +44,7 @@ class HadesAdapter:
         for row in rows:
             raw_score = row.get("rank")
             record_id = int(row["id"])
+            raw_size = row.get("raw_size")
             results.append(SearchResult(
                 source_id=self.source.source_id,
                 record_id=record_id,
@@ -52,6 +53,7 @@ class HadesAdapter:
                 snippet=str(row.get("snippet") or ""),
                 raw_score=float(raw_score) if raw_score is not None else None,
                 source_refs=(SourceRef(self.source.source_id, record_id),),
+                raw_size=int(raw_size) if raw_size is not None else None,
             ))
         return results
 

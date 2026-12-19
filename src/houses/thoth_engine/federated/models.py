@@ -36,6 +36,7 @@ class SearchResult:
     raw_score: Optional[float] = None
     score: float = 0.0
     source_refs: Tuple[SourceRef, ...] = field(default_factory=tuple)
+    raw_size: Optional[int] = None
 
 
 @dataclass(frozen=True)
