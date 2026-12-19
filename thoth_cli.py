@@ -100,30 +100,80 @@ def train_dict(zim_path, samples, size, out):
     click.echo(f"\n{Fore.GREEN}✅ Dict salvo: {path}{Style.RESET_ALL}")
 
 
+def _resolve_cli_dict_path(db_path):
+    """Match NexusSearcher's legacy per-database dictionary discovery."""
+    parent = Path(db_path).parent
+    candidates = sorted(parent.glob("*.zdict"))
+    if not candidates:
+        candidates = sorted((parent / "dicts").glob("*.zdict"))
+    return str(candidates[0]) if candidates else ""
+
+
 @cli.command()
 @click.argument('query')
-@click.option('--db', default='data/thoth.db', help='Caminho do banco.')
-@click.option('--limit', default=10, help='Max resultados.')
-def search(query, db, limit):
-    """🔍 Busca no índice FTS5."""
-    from src.houses.thoth_engine.searcher import NexusSearcher
+@click.option(
+    '--db',
+    'db_paths',
+    multiple=True,
+    default=(),
+    help='Banco Hades. Pode ser repetido para busca federada. Padrão: data/thoth.db.',
+)
+@click.option(
+    '--dict',
+    'dict_paths',
+    multiple=True,
+    default=(),
+    help='Dicionário Zstd. Um caminho é compartilhado; vários devem corresponder à ordem dos --db.',
+)
+@click.option('--limit', default=10, type=click.IntRange(min=0), help='Máximo de resultados globais.')
+def search(query, db_paths, dict_paths, limit):
+    """Busca em um ou vários índices Hades/FTS5."""
+    from src.houses.thoth_engine.federated import FederatedEngine, HadesSource
 
-    if not Path(db).exists():
-        click.echo(f"{Fore.RED}❌ Banco não encontrado: {db}{Style.RESET_ALL}")
+    if not db_paths:
+        db_paths = ('data/thoth.db',)
+    if dict_paths and len(dict_paths) not in (1, len(db_paths)):
+        raise click.ClickException(
+            "Informe um único --dict para todas as fontes ou um --dict por --db, na mesma ordem."
+        )
+
+    sources = []
+    for index, db_path in enumerate(db_paths):
+        if dict_paths:
+            dictionary = dict_paths[0] if len(dict_paths) == 1 else dict_paths[index]
+        else:
+            dictionary = _resolve_cli_dict_path(db_path)
+        source_id = f"{index}:{Path(db_path).stem or 'hades'}"
+        sources.append(HadesSource(source_id, db_path, dict_path=dictionary))
+
+    response = FederatedEngine(sources).search(query, limit=limit)
+
+    if response.failures:
+        click.echo(f"{Fore.YELLOW}Falha em {len(response.failures)} fonte(s):{Style.RESET_ALL}")
+        for failure in response.failures:
+            click.echo(f"  [{failure.source_id}] {failure.error}")
+
+    if not response.results:
+        if response.failures:
+            click.echo(f"{Fore.RED}Nenhuma fonte retornou resultados válidos.{Style.RESET_ALL}")
+        else:
+            click.echo(f"{Fore.YELLOW}Nenhum resultado para '{query}'{Style.RESET_ALL}")
         return
 
-    searcher = NexusSearcher(db)
-    results = searcher.search(query, limit=limit)
-    searcher.close()
-
-    if not results:
-        click.echo(f"{Fore.YELLOW}Nenhum resultado para '{query}'{Style.RESET_ALL}")
-        return
-
-    click.echo(f"\n{Fore.CYAN}🔍 {len(results)} resultado(s) para '{query}':{Style.RESET_ALL}")
-    for r in results:
-        click.echo(f"  {Fore.GREEN}[{r['id']}] {r['title']}{Style.RESET_ALL}")
-        click.echo(f"    {r['snippet'][:120]}...")
+    click.echo(
+        f"\n{Fore.CYAN}🔍 {len(response.results)} resultado(s) federado(s) "
+        f"para '{query}':{Style.RESET_ALL}"
+    )
+    for result in response.results:
+        refs = ", ".join(
+            f"{ref.source_id}#{ref.record_id}" for ref in result.source_refs
+        )
+        click.echo(
+            f"  {Fore.GREEN}[{result.source_id}#{result.record_id}] "
+            f"{result.title}{Style.RESET_ALL}"
+        )
+        click.echo(f"    {result.snippet[:120]}...")
+        click.echo(f"    RRF={result.score:.6f} | fontes: {refs}")
 
 
 @cli.command()
