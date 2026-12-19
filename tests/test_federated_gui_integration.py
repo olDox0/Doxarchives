@@ -1,8 +1,10 @@
 """Integration tests for the federated Benzaiten search handler."""
+import sqlite3
 import sys
 import types
 
 import pytest
+import zstandard as zstd
 
 _core_stub = types.ModuleType("src.houses.benzaiten_gui.core")
 _core_stub.BenzaitenWindow = type("BenzaitenWindow", (), {})
@@ -11,7 +13,7 @@ sys.modules["src.houses.benzaiten_gui.core"] = _core_stub
 
 from src.houses.thoth_engine.federated.gui_bridge import ID_SPACE
 from src.houses.benzaiten_gui.thoth_window import ThothWindow
-from src.houses.thoth_engine.federated import SearchResult, SourceRef
+from src.houses.thoth_engine.federated import FederatedEngine, HadesSource, SearchResult, SourceRef
 from src.houses.thoth_engine.federated.models import FederatedSearchResponse
 
 
@@ -205,3 +207,71 @@ def test_gui_search_does_not_mix_demo_results_when_any_hades_source_is_valid():
     result = window._h_search({"query": "oxide"})
 
     assert result["results"] == []
+
+
+def _create_gui_hades(path, title, summary, body):
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute(
+            "CREATE TABLE articles("
+            "id INTEGER PRIMARY KEY, path TEXT, title TEXT, "
+            "compressed_content BLOB, raw_size INTEGER)"
+        )
+        conn.execute("CREATE VIRTUAL TABLE articles_fts USING fts5(title, summary)")
+        blob = zstd.ZstdCompressor().compress(body.encode("utf-8"))
+        conn.execute(
+            "INSERT INTO articles VALUES (?, ?, ?, ?, ?)",
+            (7, f"wiki/{title}", title, blob, len(body.encode("utf-8"))),
+        )
+        conn.execute(
+            "INSERT INTO articles_fts(rowid, title, summary) VALUES (?, ?, ?)",
+            (7, title, summary),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_real_federated_gui_search_opens_article_from_the_origin_hades(tmp_path):
+    first_db = tmp_path / "first.db"
+    second_db = tmp_path / "second.db"
+    _create_gui_hades(
+        first_db, "Python Basics", "general language", "First corpus article."
+    )
+    _create_gui_hades(
+        second_db,
+        "Python Nebula",
+        "Nebula-specific reference",
+        "This article belongs only to the second Hades corpus.",
+    )
+
+    window = ThothWindow.__new__(ThothWindow)
+    window._db_list = [("first", first_db), ("second", second_db)]
+    window._sets = [
+        ("first", {"_decompress": lambda blob: zstd.ZstdDecompressor().decompress(blob).decode("utf-8"),
+                   "search": lambda payload: {"results": []}}),
+        ("second", {"_decompress": lambda blob: zstd.ZstdDecompressor().decompress(blob).decode("utf-8"),
+                    "search": lambda payload: {"results": []}}),
+    ]
+    window._federated_source_map = {
+        "gui:0:first": (0, "first"),
+        "gui:1:second": (1, "second"),
+    }
+    window._federated_engine = FederatedEngine([
+        HadesSource("gui:0:first", first_db, dict_path=""),
+        HadesSource("gui:1:second", second_db, dict_path=""),
+    ])
+
+    search_result = window._h_search({"query": "Nebula", "limit": 5})
+
+    assert len(search_result["results"]) == 1
+    global_id = search_result["results"][0]["id"]
+    assert global_id == ID_SPACE + 7
+    assert search_result["results"][0]["db"] == "second"
+
+    article = window._h_article({"id": global_id})
+
+    assert article["title"] == "Python Nebula"
+    assert article["db"] == "second"
+    assert article["id"] == global_id
+    assert "second Hades corpus" in article["text"]
