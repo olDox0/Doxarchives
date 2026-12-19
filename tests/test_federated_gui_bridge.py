@@ -1,6 +1,4 @@
 """Contract tests for translating federated hits into Benzaiten result payloads."""
-from types import SimpleNamespace
-
 import pytest
 
 from src.houses.benzaiten_gui.federated_bridge import (
