@@ -25,6 +25,7 @@ class NexusSearcher:
 
     def __init__(self, db_path: str, dict_path: str = None):
         self.db_path = db_path
+        self.raise_search_errors = False
         self.conn = sqlite3.connect(db_path)
         self.conn.row_factory = sqlite3.Row
 
@@ -79,6 +80,8 @@ class NexusSearcher:
         try:
             cursor = self.conn.execute(sql, (match_q, limit))
         except sqlite3.OperationalError as e:
+            if self.raise_search_errors:
+                raise
             print(f"{Fore.RED}❌ Erro na busca FTS5: {e}{Style.RESET_ALL}")
             return []
 
