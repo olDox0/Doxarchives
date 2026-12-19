@@ -1,4 +1,5 @@
 """Adapter from one Hades SQLite database to the federated result model."""
+from pathlib import Path
 from typing import Callable, Optional
 
 from .models import HadesSource, SearchResult, SourceRef
@@ -14,9 +15,16 @@ class HadesAdapter:
         self._searcher = None
 
     def __enter__(self):
+        db_path = Path(self.source.db_path)
+        # sqlite3.connect() creates a new empty file for a missing path.
+        # Reject it before constructing NexusSearcher so a failed source check
+        # can never mutate the user's collection.
+        if not db_path.is_file():
+            raise FileNotFoundError(f"Banco Hades não encontrado: {db_path}")
+
         # Empty string deliberately disables NexusSearcher's implicit dictionary scan.
         dict_path = str(self.source.dict_path) if self.source.dict_path else ""
-        self._searcher = self._searcher_factory(str(self.source.db_path), dict_path)
+        self._searcher = self._searcher_factory(str(db_path), dict_path)
         try:
             # Fail early for incompatible/empty SQLite files instead of silently reporting no hits.
             self._searcher.conn.execute("SELECT 1 FROM articles_fts LIMIT 0")
@@ -49,8 +57,8 @@ class HadesAdapter:
 
     def close(self):
         if self._searcher is not None:
-            self._searcher.close()
-            self._searcher = None
+            searcher, self._searcher = self._searcher, None
+            searcher.close()
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
