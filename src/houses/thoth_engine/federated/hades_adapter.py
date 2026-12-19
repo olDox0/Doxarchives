@@ -1,0 +1,57 @@
+"""Adapter from one Hades SQLite database to the federated result model."""
+from typing import Callable, Optional
+
+from .models import HadesSource, SearchResult, SourceRef
+
+
+class HadesAdapter:
+    def __init__(self, source: HadesSource, searcher_factory: Optional[Callable] = None):
+        self.source = source
+        if searcher_factory is None:
+            from src.houses.thoth_engine.searcher import NexusSearcher
+            searcher_factory = NexusSearcher
+        self._searcher_factory = searcher_factory
+        self._searcher = None
+
+    def __enter__(self):
+        # Empty string deliberately disables NexusSearcher's implicit dictionary scan.
+        dict_path = str(self.source.dict_path) if self.source.dict_path else ""
+        self._searcher = self._searcher_factory(str(self.source.db_path), dict_path)
+        try:
+            # Fail early for incompatible/empty SQLite files instead of silently reporting no hits.
+            self._searcher.conn.execute("SELECT 1 FROM articles_fts LIMIT 0")
+            self._searcher.conn.execute(
+                "SELECT id, path, title, compressed_content, raw_size FROM articles LIMIT 0"
+            )
+        except Exception:
+            self.close()
+            raise
+        return self
+
+    def search(self, query: str, limit: int):
+        if self._searcher is None:
+            raise RuntimeError("HadesAdapter precisa estar aberto")
+        rows = self._searcher.search(query, limit=limit)
+        results = []
+        for row in rows:
+            raw_score = row.get("rank")
+            record_id = int(row["id"])
+            results.append(SearchResult(
+                source_id=self.source.source_id,
+                record_id=record_id,
+                title=str(row.get("title") or "Sem título"),
+                path=str(row.get("path") or ""),
+                snippet=str(row.get("snippet") or ""),
+                raw_score=float(raw_score) if raw_score is not None else None,
+                source_refs=(SourceRef(self.source.source_id, record_id),),
+            ))
+        return results
+
+    def close(self):
+        if self._searcher is not None:
+            self._searcher.close()
+            self._searcher = None
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+        return False
