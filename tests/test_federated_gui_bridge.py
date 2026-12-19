@@ -1,7 +1,7 @@
 """Contract tests for translating federated hits into Benzaiten result payloads."""
 import pytest
 
-from src.houses.benzaiten_gui.federated_bridge import (
+from src.houses.thoth_engine.federated.gui_bridge import (
     ID_SPACE,
     serialize_gui_results,
 )
