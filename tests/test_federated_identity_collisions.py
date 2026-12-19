@@ -17,7 +17,7 @@ def _result(source, record_id, title, path, snippet=None):
 
 
 def test_identity_normalizes_path_separators_and_case():
-    first = _result("first", 1, "Python", r"Wiki\\Python")
+    first = _result("first", 1, "Python", "Wiki" + chr(92) + "Python")
     second = _result("second", 9, "python", "wiki/python")
 
     results = reciprocal_rank_fusion([[first], [second]])
@@ -57,7 +57,7 @@ def test_same_title_with_different_paths_is_not_deduplicated():
 
 def test_duplicate_identity_preserves_all_source_references():
     first = _result("first", 1, "Shared", "wiki/shared", "first version")
-    second = _result("second", 9, "Shared", "WIKI\\SHARED", "second version")
+    second = _result("second", 9, "Shared", "WIKI" + chr(92) + "SHARED", "second version")
 
     results = reciprocal_rank_fusion([[first], [second]])
 
