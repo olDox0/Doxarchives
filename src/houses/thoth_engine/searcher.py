@@ -31,9 +31,9 @@ class NexusSearcher:
 
         if dict_path is None:
             parent = Path(db_path).parent
-            candidates = list(parent.glob("*.zdict"))
+            candidates = sorted(parent.glob("*.zdict"))
             if not candidates:
-                candidates = list((parent / "dicts").glob("*.zdict"))
+                candidates = sorted((parent / "dicts").glob("*.zdict"))
             dict_path = str(candidates[0]) if candidates else None
 
         if dict_path and Path(dict_path).exists():
