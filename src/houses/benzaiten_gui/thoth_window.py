@@ -24,6 +24,8 @@ from .frontend_assembler import FrontendAssembler
 from .handlers import make_handlers
 from .core import BenzaitenWindow, DXGUI_ORIGIN
 from .hermes_router import HermesRouter
+from src.houses.thoth_engine.federated import FederatedEngine, HadesSource
+from .federated_bridge import ID_SPACE, serialize_gui_results
 
 
 _log = logging.getLogger("thoth.gui")
@@ -46,8 +48,6 @@ _STOPS = {
     "suas", "entre", "sobre", "depois", "através", "também", "sendo",
     "wikipédia", "wikipedia", "artigo", "artigos",
 }
-
-ID_SPACE = 10_000_000
 
 def _label(stem: str) -> str:
     for key, lab in _CAT_LABEL:
@@ -73,6 +73,19 @@ class ThothWindow:
         self._db_list = self._discover_dbs()
         self._sets = [(stem, make_handlers(str(p), dict_path))
                       for stem, p in self._db_list]
+
+        # Source IDs are unique even if two paths share the same filename stem.
+        federated_sources = []
+        self._federated_source_map = {}
+        for bank, (stem, db_path) in enumerate(self._db_list):
+            source_id = f"gui:{bank}:{stem}"
+            source_dict = self._resolve_dict_path(db_path, dict_path)
+            federated_sources.append(
+                HadesSource(source_id, db_path, dict_path=source_dict)
+            )
+            self._federated_source_map[source_id] = (bank, stem)
+        self._federated_engine = FederatedEngine(federated_sources)
+
         self._js_stages = []
         self._boot_actions = 0
         self._handlers = {
@@ -107,44 +120,88 @@ class ThothWindow:
         return dbs
 
     # ------------------------------------------------------------------ #
+    @staticmethod
+    def _resolve_dict_path(db_path, explicit_dict_path=None):
+        """Resolve the same per-database dictionary NexusSearcher would auto-select."""
+        if explicit_dict_path:
+            return str(explicit_dict_path)
+        parent = Path(db_path).parent
+        candidates = sorted(parent.glob("*.zdict"))
+        if not candidates:
+            candidates = sorted((parent / "dicts").glob("*.zdict"))
+        return str(candidates[0]) if candidates else ""
+
     def _h_search(self, payload):
         payload = payload or {}
+        query = (payload.get("query") or "").strip()
         limit = int(payload.get("limit", 20))
-        src = payload.get("db")
-        merged, notice, sugg = [], None, []
-        for bank, (stem, hset) in enumerate(self._sets):
-            if src and stem != src:
-                continue
-            try:
-                ret = hset["search"](payload) or {}
-            except Exception as e:
-                _log.warning("[THOTH.GUI] search em %s falhou: %s", stem, e)
-                continue
-            notice = notice or ret.get("notice")
-            sugg += ret.get("suggestions", [])          # ← NOVO
-            for r in ret.get("results", []):
-                r = dict(r)
-                r["ref"] = r["id"]
-                r["id"] = self._encode_id(bank, r["id"])
-                r["db"] = stem
-                r["cat"] = _label(stem)
-                merged.append(r)
-        merged.sort(key=lambda r: r.get("rank", 0))
-        out = {"results": merged[:limit]}
-        if not merged and sugg:                          # ← só sugere sem resultados
-            seen, ded = set(), []
-            for s in sugg:
-                k = str(s).lower()
-                if k not in seen:
-                    seen.add(k); ded.append(s)
-            out["suggestions"] = ded[:5]
-        if notice:
-            out["notice"] = notice
+        selected_map = self._federated_source_map
+        engine = self._federated_engine
+        requested_db = payload.get("db")
+
+        if requested_db:
+            selected_map = {
+                source_id: route
+                for source_id, route in self._federated_source_map.items()
+                if route[1] == requested_db
+            }
+            if not selected_map:
+                return {"results": [], "notice": f"Banco não encontrado: {requested_db}"}
+            selected_sources = [
+                source for source in self._federated_engine.sources
+                if source.source_id in selected_map
+            ]
+            engine = FederatedEngine(selected_sources)
+
+        try:
+            response = engine.search(query, limit=limit)
+            merged = serialize_gui_results(
+                response,
+                selected_map,
+                encode_id=self._encode_id,
+                label_for_source=_label,
+            )
+        except Exception as exc:
+            _log.exception("[THOTH.GUI] busca federada falhou")
+            return {"results": [], "notice": f"Falha na busca federada: {exc}"}
+
+        notices = []
+        for failure in response.failures:
+            route = selected_map.get(failure.source_id)
+            source_name = route[1] if route else failure.source_id
+            notices.append(f"{source_name}: {failure.error}")
+        out = {"results": merged}
+
+        # Keep the existing suggestion behavior, but only on a true zero-hit query.
+        if not merged and query:
+            suggestions = []
+            for bank, (stem, hset) in enumerate(self._sets):
+                if requested_db and stem != requested_db:
+                    continue
+                try:
+                    fallback = hset["search"]({"query": query, "limit": limit}) or {}
+                    suggestions.extend(fallback.get("suggestions", []))
+                except Exception as exc:
+                    _log.warning("[THOTH.GUI] sugestões em %s falharam: %s", stem, exc)
+            seen, deduped = set(), []
+            for item in suggestions:
+                key = str(item).casefold()
+                if key not in seen:
+                    seen.add(key)
+                    deduped.append(item)
+            if deduped:
+                out["suggestions"] = deduped[:5]
+
+        if notices:
+            out["notice"] = (
+                f"{len(notices)} fonte(s) com falha: " + " | ".join(notices)
+            )
         try:
             from src.houses.typhon_chaos.horus_bridge import heartbeat
             heartbeat("TYPHON", "SEARCH",
-                      {"query": payload.get("query"), "results": len(merged),
-                       "suggestions": len(out.get("suggestions", []))})
+                      {"query": query, "results": len(merged),
+                       "suggestions": len(out.get("suggestions", [])),
+                       "source_failures": len(notices)})
         except Exception:
             pass
         return out
@@ -152,7 +209,14 @@ class ThothWindow:
     def _h_get_article(self, payload):
         payload = dict(payload or {})
         bank, orig = self._decode_id(payload.get("id", 0))
-        bank = min(bank, len(self._sets) - 1)
+        if not 0 <= bank < len(self._sets):
+            return {
+                "id": payload.get("id", 0),
+                "title": "Identificador de banco inválido",
+                "path": "",
+                "raw_size": 0,
+                "html": "<p>Identificador de banco inválido.</p>",
+            }
         payload["id"] = orig
         try:
             from src.houses.typhon_chaos.horus_bridge import heartbeat
