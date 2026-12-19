@@ -25,6 +25,10 @@ class HadesAdapter:
         # Empty string deliberately disables NexusSearcher's implicit dictionary scan.
         dict_path = str(self.source.dict_path) if self.source.dict_path else ""
         self._searcher = self._searcher_factory(str(db_path), dict_path)
+        # FederatedEngine must distinguish a broken FTS query from a genuine
+        # zero-hit result; standalone NexusSearcher keeps its legacy behavior.
+        if hasattr(self._searcher, "raise_search_errors"):
+            self._searcher.raise_search_errors = True
         try:
             # Fail early for incompatible/empty SQLite files instead of silently reporting no hits.
             self._searcher.conn.execute("SELECT 1 FROM articles_fts LIMIT 0")
