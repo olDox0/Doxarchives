@@ -16,8 +16,9 @@ from src.houses.thoth_engine.federated.models import FederatedSearchResponse
 
 
 class FakeEngine:
-    def __init__(self, response):
+    def __init__(self, response, sources=()):
         self.response = response
+        self.sources = tuple(sources)
         self.calls = []
 
     def search(self, query, *, limit):
@@ -25,7 +26,7 @@ class FakeEngine:
         return self.response
 
 
-def make_window(engine, *, with_suggestions=False):
+def make_window(engine):
     window = ThothWindow.__new__(ThothWindow)
     window._federated_engine = engine
     window._federated_source_map = {
@@ -92,6 +93,32 @@ def test_gui_search_keeps_existing_suggestions_for_zero_hits():
 
     assert result["results"] == []
     assert result["suggestions"] == ["Python", "Programming", "Algorithms"]
+
+
+def test_gui_search_can_scope_to_one_database():
+    from src.houses.thoth_engine.federated import HadesSource
+
+    hit = SearchResult(
+        source_id="gui:1:secondary",
+        record_id=91,
+        title="Python",
+        path="A/Python",
+        snippet="Python snippet",
+        score=0.03,
+        source_refs=(SourceRef("gui:1:secondary", 91),),
+    )
+    sources = [
+        HadesSource("gui:0:primary", "primary.db"),
+        HadesSource("gui:1:secondary", "secondary.db"),
+    ]
+    engine = FakeEngine(FederatedSearchResponse("Python", (hit,), (), 1), sources)
+    window = make_window(engine)
+
+    result = window._h_search({"query": "Python", "db": "secondary"})
+
+    assert len(result["results"]) == 1
+    assert result["results"][0]["db"] == "secondary"
+    assert engine.calls == [("Python", 20)]
 
 
 def test_gui_search_rejects_unknown_database_filter():
