@@ -30,6 +30,7 @@ SELF_TESTS = (
     "tests/test_federated_gui_integration.py",
     "tests/test_federated_cli.py",
     "tests/test_gui_multidb_regression.py",
+    "tests/test_zim_reader_directory.py",
 )
 
 
