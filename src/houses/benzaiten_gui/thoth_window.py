@@ -172,6 +172,32 @@ class ThothWindow:
             notices.append(f"{source_name}: {failure.error}")
         out = {"results": merged}
 
+        # Preserve the legacy demo mode only when every configured Hades source
+        # failed to open. Never mix demo records into valid corpus results.
+        if (
+            not merged
+            and response.failures
+            and len(response.failures) == len(selected_map)
+        ):
+            for bank, (stem, hset) in enumerate(self._sets):
+                if requested_db and stem != requested_db:
+                    continue
+                try:
+                    fallback = hset["search"]({"query": query, "limit": limit}) or {}
+                    for item in fallback.get("results", []):
+                        item = dict(item)
+                        record_id = int(item["id"])
+                        if not 0 <= record_id < ID_SPACE:
+                            continue
+                        item["ref"] = record_id
+                        item["id"] = self._encode_id(bank, record_id)
+                        item["db"] = stem
+                        item["cat"] = _label(stem)
+                        merged.append(item)
+                except Exception as exc:
+                    _log.warning("[THOTH.GUI] fallback demo em %s falhou: %s", stem, exc)
+            out["results"] = merged[:limit]
+
         # Keep the existing suggestion behavior, but only on a true zero-hit query.
         if not merged and query:
             suggestions = []
