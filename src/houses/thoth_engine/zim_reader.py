@@ -55,32 +55,71 @@ class ZimReader:
                 f"<{self.entry_count}Q", self.f.read(8 * self.entry_count))
         return self._entry_ptrs
 
+    def _read_exact(self, size, field):
+        """Lê exatamente *size* bytes ou rejeita uma entrada truncada."""
+        data = self.f.read(size)
+        if len(data) != size:
+            raise ValueError(
+                f"entrada ZIM truncada ao ler {field}: "
+                f"esperados {size} bytes, recebidos {len(data)}"
+            )
+        return data
+
     def _read_cstr(self):
         out = bytearray()
         while True:
             c = self.f.read(1)
-            if c in (b"", b"\x00"):
-                break
+            if c == b"\x00":
+                return out.decode("utf-8", "ignore")
+            if c == b"":
+                raise ValueError("string C não terminada na entrada ZIM")
             out += c
-        return out.decode("utf-8", "ignore")
 
     def iter_entries(self):
-        """Percorre o diretório oficial. À prova de esquema de URL (v5/v6)."""
+        """Percorre entradas e redirects do diretório ZIM v5/v6."""
         for p in self.entry_ptrs():
             self.f.seek(p)
-            (mt,) = struct.unpack("<H", self.f.read(2))
-            self.f.read(1)   # namespace (deprecado)
-            self.f.read(4)   # revision (deprecado)
-            if mt == 0xFFFF:  # redirect
-                (redir,) = struct.unpack("<I", self.f.read(4))
-                url = self._read_cstr(); title = self._read_cstr()
-                yield {"redirect": True, "target": redir,
-                       "url": url, "title": title}
+
+            # Directory entry: mimetype(2), parameter_length(1),
+            # namespace(1), revision(4). Total fixo: 8 bytes.
+            mt, param_length, namespace, revision = struct.unpack(
+                "<HBBI", self._read_exact(8, "cabeçalho")
+            )
+
+            if mt == 0xFFFF:  # redirect entry
+                (target,) = struct.unpack(
+                    "<I", self._read_exact(4, "índice do redirect")
+                )
+                url = self._read_cstr()
+                title = self._read_cstr()
+                yield {
+                    "redirect": True,
+                    "target": target,
+                    "url": url,
+                    "title": title,
+                    "param_length": param_length,
+                    "namespace": namespace,
+                    "revision": revision,
+                }
                 continue
-            (cluster, blob) = struct.unpack("<II", self.f.read(8))
-            url = self._read_cstr(); title = self._read_cstr()
-            yield {"redirect": False, "mime": mt, "mime_str": self.mime_str(mt),
-                   "cluster": cluster, "blob": blob, "url": url, "title": title}
+
+            cluster, blob = struct.unpack(
+                "<II", self._read_exact(8, "índices cluster/blob")
+            )
+            url = self._read_cstr()
+            title = self._read_cstr()
+            yield {
+                "redirect": False,
+                "mime": mt,
+                "mime_str": self.mime_str(mt),
+                "cluster": cluster,
+                "blob": blob,
+                "url": url,
+                "title": title,
+                "param_length": param_length,
+                "namespace": namespace,
+                "revision": revision,
+            }
 
     def _cluster_range(self, idx):
         self.f.seek(self.cluster_ptr_pos + idx * 8)
