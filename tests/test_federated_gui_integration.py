@@ -161,3 +161,47 @@ def test_dictionary_resolution_prefers_database_local_dictionary(tmp_path):
     assert ThothWindow._resolve_dict_path(
         db_dir / "hades.db", tmp_path / "explicit.zdict"
     ) == str(tmp_path / "explicit.zdict")
+
+
+def test_gui_search_preserves_demo_fallback_only_when_all_sources_fail():
+    from src.houses.thoth_engine.federated import SourceFailure
+
+    failures = (
+        SourceFailure("gui:0:primary", "FileNotFoundError: missing"),
+        SourceFailure("gui:1:secondary", "FileNotFoundError: missing"),
+    )
+    engine = FakeEngine(FederatedSearchResponse("oxide", (), failures, 2))
+    window = make_window(engine)
+    window._sets[0][1]["search"] = lambda payload: {
+        "results": [{
+            "id": 8335,
+            "title": "Oxide",
+            "path": "demo/oxide",
+            "snippet": "Demo result",
+            "raw_size": 123,
+        }]
+    }
+
+    result = window._h_search({"query": "oxide"})
+
+    assert len(result["results"]) == 1
+    assert result["results"][0]["id"] == 8335
+    assert result["results"][0]["db"] == "primary"
+    assert result["results"][0]["title"] == "Oxide"
+    assert "fonte(s) com falha" in result["notice"]
+
+
+def test_gui_search_does_not_mix_demo_results_when_any_hades_source_is_valid():
+    from src.houses.thoth_engine.federated import SourceFailure
+
+    response = FederatedSearchResponse(
+        "oxide", (), (SourceFailure("gui:1:secondary", "offline"),), 2
+    )
+    window = make_window(FakeEngine(response))
+    window._sets[0][1]["search"] = lambda payload: {
+        "results": [{"id": 8335, "title": "Demo", "snippet": "demo"}]
+    }
+
+    result = window._h_search({"query": "oxide"})
+
+    assert result["results"] == []
