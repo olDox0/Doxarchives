@@ -9,7 +9,7 @@ _core_stub.BenzaitenWindow = type("BenzaitenWindow", (), {})
 _core_stub.DXGUI_ORIGIN = "test-stub"
 sys.modules["src.houses.benzaiten_gui.core"] = _core_stub
 
-from src.houses.benzaiten_gui.federated_bridge import ID_SPACE
+from src.houses.thoth_engine.federated.gui_bridge import ID_SPACE
 from src.houses.benzaiten_gui.thoth_window import ThothWindow
 from src.houses.thoth_engine.federated import SearchResult, SourceRef
 from src.houses.thoth_engine.federated.models import FederatedSearchResponse
