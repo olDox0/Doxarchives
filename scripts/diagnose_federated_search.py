@@ -25,6 +25,7 @@ SELF_TESTS = (
     "tests/test_federated_engine_controls.py",
     "tests/test_federated_identity_collisions.py",
     "tests/test_federated_adapter_lifecycle.py",
+    "tests/test_federated_diagnostics.py",
     "tests/test_gui_multidb_regression.py",
 )
 
