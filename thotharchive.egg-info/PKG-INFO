@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: thotharchive
+Version: 1.0.0
+Summary: Motor de Conhecimento Soberano — Pipeline SAP/Strap
+Requires-Python: >=3.10
+Requires-Dist: click>=8.0
+Requires-Dist: zstandard>=0.20
+Requires-Dist: psutil>=5.9
+Requires-Dist: toml>=0.10
