@@ -1,0 +1,169 @@
+
+========================================================================
+ARQUIVO: data\zim\wikipedia_pt_top_mini_2026-10.zim
+========================================================================
+  Início dos bytes excedentes: 141,019,019
+  Tamanho excedente: 11,939,413
+  Primeiros 64 bytes: 00 ff ff 00 43 00 00 00 00 01 59 02 00 21 00 00 ff ff 00 43 00 00 00 00 ad e0 00 00 21 21 21 46 75 63 6b 5f 59 6f 75 21 21 21 5f 61 6e 64 5f 54 68 65 6e 5f 53 6f 6d 65 00 21 21 21 46 75 63 6b
+  Últimos 64 bytes: fc 02 04 09 00 00 00 00 15 03 04 09 00 00 00 00 2d 03 04 09 00 00 00 00 43 03 04 09 00 00 00 00 5a 03 04 09 00 00 00 00 70 03 04 09 00 00 00 00 91 03 04 09 00 00 00 00 ba 03 04 09 00 00 00 00
+  Bytes zero: 2,888,675
+  Percentual zero: 24.19%
+
+INSPEÇÃO DA TABELA FINAL
+  Arquivo: wikipedia_pt_top_mini_2026-10.zim
+  Cluster inicial: 140,175,479
+  Limite atual: 152,958,432
+  Tamanho dos dados: 12,782,952
+  Primeiro offset: 8
+  Quantidade de offsets: 2
+  Blobs calculados: 1
+  Referências a este cluster: 1
+  Maior blob referenciado: 0
+  Primeiros 8 offsets: (8, 843540)
+  Últimos 8 offsets: (8, 843540)
+  Fim indicado pela tabela: 141,019,019
+  Bytes após esse fim: 11,939,412
+
+INSPEÇÃO DAS POSIÇÕES DO CABEÇALHO
+  entry_count: 212545
+  cluster_count: 500
+  url_ptr_pos: 151258072
+  title_idx_pos: 18446744073709551615
+  cluster_ptr_pos: 152958432
+  mime_pos: 80
+  checksum_pos: 152962432
+  _entry_ptrs: tipo=tuple, len=212545, primeiro=141019020, último=151258042
+
+  Início dos excedentes: 141,019,019
+  Posição no arquivo: 141,019,019
+  Cluster inicial: 140,175,479
+  Fim indicado pelo blob: 141,019,019
+  Limite da tabela de clusters: 152,958,432
+  Checksum: 152,962,432
+Clusters:             500
+Clusters aprovados:   499
+Clusters reprovados:  1
+Blobs na tabela:      51,658
+Blobs referenciados:  51,658
+
+COMPRESSION / OFFSET
+codec_1: 3
+codec_5: 496
+width_4: 499
+
+ERROS:
+[ERRO] Cluster 499: ValueError: Offset final divergente: 843540 != 12782952
+
+========================================================================
+ARQUIVO: data\zim\wikivoyage_pt_all_maxi_2026-12.zim
+========================================================================
+  Início dos bytes excedentes: 55,968,867
+  Tamanho excedente: 669,770
+  Primeiros 64 bytes: 00 ff ff 00 43 00 00 00 00 43 0d 00 00 41 42 43 5f 50 61 75 6c 69 73 74 61 00 41 42 43 20 50 61 75 6c 69 73 74 61 00 07 00 00 43 00 00 00 00 03 00 00 00 14 00 00 00 41 5f 43 6f 72 75 6e 68 61
+  Últimos 64 bytes: 41 19 5f 03 00 00 00 00 5a 19 5f 03 00 00 00 00 72 19 5f 03 00 00 00 00 88 19 5f 03 00 00 00 00 9f 19 5f 03 00 00 00 00 b5 19 5f 03 00 00 00 00 d6 19 5f 03 00 00 00 00 ff 19 5f 03 00 00 00 00
+  Bytes zero: 164,718
+  Percentual zero: 24.59%
+
+INSPEÇÃO DA TABELA FINAL
+  Arquivo: wikivoyage_pt_all_maxi_2026-12.zim
+  Cluster inicial: 55,950,359
+  Limite atual: 56,638,637
+  Tamanho dos dados: 688,277
+  Primeiro offset: 8
+  Quantidade de offsets: 2
+  Blobs calculados: 1
+  Referências a este cluster: 1
+  Maior blob referenciado: 0
+  Primeiros 8 offsets: (8, 18508)
+  Últimos 8 offsets: (8, 18508)
+  Fim indicado pela tabela: 55,968,867
+  Bytes após esse fim: 669,769
+
+INSPEÇÃO DAS POSIÇÕES DO CABEÇALHO
+  entry_count: 9298
+  cluster_count: 65
+  url_ptr_pos: 56564253
+  title_idx_pos: 18446744073709551615
+  cluster_ptr_pos: 56638637
+  mime_pos: 80
+  checksum_pos: 56639157
+  _entry_ptrs: tipo=tuple, len=9298, primeiro=55968868, último=56564223
+
+  Início dos excedentes: 55,968,867
+  Posição no arquivo: 55,968,867
+  Cluster inicial: 55,950,359
+  Fim indicado pelo blob: 55,968,867
+  Limite da tabela de clusters: 56,638,637
+  Checksum: 56,639,157
+Clusters:             65
+Clusters aprovados:   64
+Clusters reprovados:  1
+Blobs na tabela:      8,785
+Blobs referenciados:  8,785
+
+COMPRESSION / OFFSET
+codec_1: 20
+codec_5: 44
+width_4: 64
+
+ERROS:
+[ERRO] Cluster 64: ValueError: Offset final divergente: 18508 != 688277
+
+========================================================================
+ARQUIVO: data\zim\wiktionary_pt_all_nopic_2026-09.zim
+========================================================================
+  Início dos bytes excedentes: 351,090,740
+  Tamanho excedente: 18,995,333
+  Primeiros 64 bytes: 00 07 00 00 43 00 00 00 00 8a 03 00 00 9d 00 00 00 21 00 00 07 00 00 43 00 00 00 00 16 00 00 00 2b 00 00 00 22 00 00 07 00 00 43 00 00 00 00 67 08 00 00 43 00 00 00 24 00 00 07 00 00 43 00 00
+  Últimos 64 bytes: e5 99 d0 15 00 00 00 00 fe 99 d0 15 00 00 00 00 16 9a d0 15 00 00 00 00 2c 9a d0 15 00 00 00 00 43 9a d0 15 00 00 00 00 59 9a d0 15 00 00 00 00 7a 9a d0 15 00 00 00 00 a3 9a d0 15 00 00 00 00
+  Bytes zero: 8,755,911
+  Percentual zero: 46.10%
+
+INSPEÇÃO DA TABELA FINAL
+  Arquivo: wiktionary_pt_all_nopic_2026-09.zim
+  Cluster inicial: 349,044,808
+  Limite atual: 370,086,073
+  Tamanho dos dados: 21,041,264
+  Primeiro offset: 8
+  Quantidade de offsets: 2
+  Blobs calculados: 1
+  Referências a este cluster: 1
+  Maior blob referenciado: 0
+  Primeiros 8 offsets: (8, 2045932)
+  Últimos 8 offsets: (8, 2045932)
+  Fim indicado pela tabela: 351,090,740
+  Bytes após esse fim: 18,995,332
+
+INSPEÇÃO DAS POSIÇÕES DO CABEÇALHO
+  entry_count: 511679
+  cluster_count: 2844
+  url_ptr_pos: 365992641
+  title_idx_pos: 18446744073709551615
+  cluster_ptr_pos: 370086073
+  mime_pos: 80
+  checksum_pos: 370108825
+  _entry_ptrs: tipo=tuple, len=511679, primeiro=351090741, último=365992611
+
+  Início dos excedentes: 351,090,740
+  Posição no arquivo: 351,090,740
+  Cluster inicial: 349,044,808
+  Fim indicado pelo blob: 351,090,740
+  Limite da tabela de clusters: 370,086,073
+  Checksum: 370,108,825
+Clusters:             2,844
+Clusters aprovados:   2,843
+Clusters reprovados:  1
+Blobs na tabela:      511,658
+Blobs referenciados:  511,658
+
+COMPRESSION / OFFSET
+codec_1: 3
+codec_5: 2,840
+width_4: 2,843
+
+ERROS:
+[ERRO] Cluster 2843: ValueError: Offset final divergente: 2045932 != 21041264
+
+========================================================================
+RESULTADO: 0 aprovados; 3 com falhas.
+========================================================================
