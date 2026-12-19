@@ -95,7 +95,8 @@ def test_gui_search_keeps_existing_suggestions_for_zero_hits():
     assert result["suggestions"] == ["Python", "Programming", "Algorithms"]
 
 
-def test_gui_search_can_scope_to_one_database():
+def test_gui_search_can_scope_to_one_database(monkeypatch):
+    import src.houses.benzaiten_gui.thoth_window as window_module
     from src.houses.thoth_engine.federated import HadesSource
 
     hit = SearchResult(
@@ -112,6 +113,13 @@ def test_gui_search_can_scope_to_one_database():
         HadesSource("gui:1:secondary", "secondary.db"),
     ]
     engine = FakeEngine(FederatedSearchResponse("Python", (hit,), (), 1), sources)
+    created = []
+
+    def engine_factory(selected_sources):
+        created.append(tuple(selected_sources))
+        return engine
+
+    monkeypatch.setattr(window_module, "FederatedEngine", engine_factory)
     window = make_window(engine)
 
     result = window._h_search({"query": "Python", "db": "secondary"})
@@ -119,6 +127,7 @@ def test_gui_search_can_scope_to_one_database():
     assert len(result["results"]) == 1
     assert result["results"][0]["db"] == "secondary"
     assert engine.calls == [("Python", 20)]
+    assert [source.source_id for source in created[0]] == ["gui:1:secondary"]
 
 
 def test_gui_search_rejects_unknown_database_filter():
@@ -136,3 +145,19 @@ def test_gui_article_rejects_invalid_bank_instead_of_clamping_to_last():
     result = window._h_get_article({"id": 2 * ID_SPACE + 7})
 
     assert result["title"] == "Identificador de banco inválido"
+
+
+def test_dictionary_resolution_prefers_database_local_dictionary(tmp_path):
+    db_dir = tmp_path / "archive"
+    dict_dir = db_dir / "dicts"
+    dict_dir.mkdir(parents=True)
+    (db_dir / "z-last.zdict").write_bytes(b"last")
+    (db_dir / "a-first.zdict").write_bytes(b"first")
+    (dict_dir / "nested.zdict").write_bytes(b"nested")
+
+    resolved = ThothWindow._resolve_dict_path(db_dir / "hades.db")
+
+    assert resolved == str(db_dir / "a-first.zdict")
+    assert ThothWindow._resolve_dict_path(
+        db_dir / "hades.db", tmp_path / "explicit.zdict"
+    ) == str(tmp_path / "explicit.zdict")
