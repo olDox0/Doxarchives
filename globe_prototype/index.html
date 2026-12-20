@@ -59,13 +59,6 @@
     mat.shininess = 0;
 
     globe.controls().autoRotate = CONFIG.autoRotateSpeed > 0;
-    // Globo sem brilho: superfície preta, sem especular, para não criar reflexo.
-    const mat = globe.globeMaterial();
-    mat.color.set('#000000');
-    mat.emissive.set('#000000');
-    mat.specular.set('#000000');
-    mat.shininess = 0;
-
     globe.controls().autoRotateSpeed = CONFIG.autoRotateSpeed;
 
     fetch(CONFIG.countriesUrl)
