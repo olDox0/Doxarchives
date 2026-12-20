@@ -31,18 +31,29 @@
       pointRadius: 0.25,
       pointAltitude: 0.01,
       color: '#33ff66',
-      autoRotateSpeed: 0.3,   // 0 desliga a rotação
+      autoRotateSpeed: 0,     // 0 = sem rotação (medição mais limpa)
       pixelRatioCap: 0.75,    // menos pixels = menos custo de GPU e de rede local
       antialias: false,
       countryFill: 'rgba(51,255,102,0.06)',
       countryBorder: '#ffffff',
       countryAltitude: 0.005,
-      idlePause: true,        // para o loop de animação quando o globo está parado
-      idleMs: 1500            // tempo sem interação até pausar
+      idlePause: true,        // para o loop de animação quando ocioso (sem rotação)
+      idleMs: 1500,           // tempo sem interação até pausar
+      warmupMs: 3000,         // aquecimento antes de medir
+      sampleMs: 5000          // janela de medição
     };
 
+    // ---- Parâmetros de URL ----
+    // ?probe=N      mede N pontos (uma medição)
+    // ?bench=1      com ?probe=N, roda a matriz: merge x hover (4 medições)
+    // ?merge=1      pointsMerge ligado
+    // ?nohover=1    desliga o teste de ponteiro (hover)
+    // ?nocountries=1 sem fronteiras
     const params = new URLSearchParams(location.search);
     const probeN = parseInt(params.get('probe'), 10) || 0;
+    const bench = params.get('bench') === '1';
+    const useMerge = params.get('merge') === '1';
+    const noHover = params.get('nohover') === '1';
     const noCountries = params.get('nocountries') === '1';
 
     const globe = Globe({ rendererConfig: { antialias: CONFIG.antialias } })(document.getElementById('globe'))
@@ -51,12 +62,14 @@
       .pointAltitude(CONFIG.pointAltitude)
       .pointRadius(CONFIG.pointRadius)
       .pointColor(() => CONFIG.color)
+      .pointsMerge(useMerge)
       .polygonCapColor(() => CONFIG.countryFill)
       .polygonSideColor(() => 'rgba(0,0,0,0)')
       .polygonStrokeColor(() => CONFIG.countryBorder)
       .polygonAltitude(CONFIG.countryAltitude)
       .globeImageUrl(null);
 
+    if (noHover) globe.pointerEventsFilter(() => false);
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.pixelRatioCap));
 
     // Globo sem brilho: superfície preta, sem especular, para não criar reflexo.
@@ -69,8 +82,8 @@
     globe.controls().autoRotate = CONFIG.autoRotateSpeed > 0;
     globe.controls().autoRotateSpeed = CONFIG.autoRotateSpeed;
 
-    // Parada do loop quando ocioso: só se não houver rotação automática.
-    if (CONFIG.idlePause && CONFIG.autoRotateSpeed === 0) {
+    // Parada do loop quando ocioso. Desligada durante a medição, para não cortar os frames.
+    if (CONFIG.idlePause && CONFIG.autoRotateSpeed === 0 && !probeN) {
       let idleTimer = null;
       const wake = () => {
         clearTimeout(idleTimer);
@@ -89,46 +102,77 @@
         .catch(err => console.warn('países não carregados:', err.message));
     }
 
-    fetch(CONFIG.dataUrl)
-      .then(r => r.json())
-      .then(points => {
-        globe.pointsData(points);
-        console.info(points.length + ' pontos carregados');
-      })
-      .catch(err => console.error('erro ao carregar dados:', err.message));
+    if (!probeN) {
+      fetch(CONFIG.dataUrl)
+        .then(r => r.json())
+        .then(points => {
+          globe.pointsData(points);
+          console.info(points.length + ' pontos carregados');
+        })
+        .catch(err => console.error('erro ao carregar dados:', err.message));
+    }
 
-    // ---- Sonda de desempenho: ?probe=N (ex.: ?probe=5000) ----
-    // Gera N pontos, aguarda 3 s de aquecimento e mede 5 s de frames.
-    // ?nocountries=1 desliga as fronteiras, para isolar o custo delas.
-    if (probeN > 0) {
-      const WARMUP_MS = 3000, SAMPLE_MS = 5000;
-      const pts = Array.from({ length: probeN }, () => ({
+    // ---- Telemetria automática (só com ?probe=N) ----
+    // Resultados ficam em window.GLOBE_TELEMETRY e no console (console.table no fim do bench).
+    window.GLOBE_TELEMETRY = [];
+
+    function makePoints(n) {
+      return Array.from({ length: n }, () => ({
         lat: Math.random() * 180 - 90, lng: Math.random() * 360 - 180, size: 0.3, color: CONFIG.color
       }));
-      setTimeout(() => {
-        globe.pointsData(pts);
+    }
+
+    function runSample(n, merge, hover) {
+      return new Promise(resolve => {
+        globe.pointsMerge(merge);
+        globe.pointerEventsFilter(hover ? () => true : () => false);
+        globe.pointsData(makePoints(n));
+
         const frames = [];
-        let last = null;
-        let sampleStart = null;
+        let last = null, sampleStart = null;
         const t0 = performance.now();
-        function report() {
-          const s = [...frames].sort((a, b) => a - b);
-          const mean = s.reduce((a, b) => a + b, 0) / s.length;
-          const median = s[Math.floor(s.length / 2)];
-          const p95 = s[Math.floor(s.length * 0.95)];
-          console.info(`[PROBE] pontos=${probeN} | countries=${!noCountries} | autoRotate=${CONFIG.autoRotateSpeed > 0} | ` +
-            `frames=${s.length} | FPS médio=${(1000 / mean).toFixed(1)} | frame mediana=${median.toFixed(1)} ms | ` +
-            `p95=${p95.toFixed(1)} ms | pior=${s[s.length - 1].toFixed(1)} ms | pixelRatio=${globe.renderer().getPixelRatio()} | antialias=${CONFIG.antialias}`);
-        }
+
         function tick(now) {
           if (last !== null && sampleStart !== null) frames.push(now - last);
-          if (sampleStart === null && now - t0 >= WARMUP_MS) sampleStart = now;
+          if (sampleStart === null && now - t0 >= CONFIG.warmupMs) sampleStart = now;
           last = now;
-          if (sampleStart !== null && now - sampleStart >= SAMPLE_MS) return report();
+          if (sampleStart !== null && now - sampleStart >= CONFIG.sampleMs) {
+            const s = [...frames].sort((a, b) => a - b);
+            const mean = s.reduce((a, b) => a + b, 0) / s.length;
+            const r = {
+              pontos: n, merge, hover, fronteiras: !noCountries, rotacao: CONFIG.autoRotateSpeed > 0,
+              frames: s.length,
+              fpsMedio: +(1000 / mean).toFixed(1),
+              medianaMs: +s[Math.floor(s.length / 2)].toFixed(1),
+              p95Ms: +s[Math.floor(s.length * 0.95)].toFixed(1),
+              piorMs: +s[s.length - 1].toFixed(1),
+              pixelRatio: globe.renderer().getPixelRatio(),
+              antialias: CONFIG.antialias,
+              quando: new Date().toISOString()
+            };
+            window.GLOBE_TELEMETRY.push(r);
+            console.info('[PROBE]', r);
+            resolve(r);
+            return;
+          }
           requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
-      }, 0);
+      });
+    }
+
+    if (probeN > 0) {
+      setTimeout(async () => {
+        if (bench) {
+          // matriz: merge x hover
+          for (const [merge, hover] of [[false, true], [true, true], [false, false], [true, false]]) {
+            await runSample(probeN, merge, hover);
+          }
+          console.table(window.GLOBE_TELEMETRY);
+        } else {
+          await runSample(probeN, useMerge, !noHover);
+        }
+      }, 500);
     }
   </script>
 </body>
