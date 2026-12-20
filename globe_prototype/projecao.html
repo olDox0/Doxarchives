@@ -198,7 +198,7 @@
       document.getElementById('eq').classList.toggle('on', name === 'equirect');
       document.getElementById('merc').classList.toggle('on', name === 'mercator');
       buildPath();
-      rebuildPoints(samplePoints);
+      rebuildPoints(pontosAtuais());
       draw();
     }
 
@@ -303,26 +303,50 @@
       return null;
     }
 
+    // No mapa do Brasil, só os pontos dentro de alguma UF são mostrados, com contagem por UF.
+    let pontosBR = null;
+    let contagemUF = {};
+    function prepararBR(pts) {
+      pontosBR = [];
+      contagemUF = {};
+      for (const p of pts) {
+        const uf = ufEm(p.lng, p.lat);
+        if (uf) {
+          pontosBR.push(p);
+          contagemUF[uf] = (contagemUF[uf] || 0) + 1;
+        }
+      }
+      document.getElementById('info').textContent =
+        `pontos no Brasil: ${pontosBR.length} de ${pts.length}`;
+    }
+    function pontosAtuais() {
+      return mapaBR && pontosBR ? pontosBR : samplePoints;
+    }
+
     // No mapa do Brasil, o nome da UF aparece no rodapé ao passar o cursor (sem arrasto).
     canvas.addEventListener('pointermove', ev => {
       if (drag || !mapaBR || !countries) return;
       const m = toMapCoords(ev);
       const g = INV[current](m.x, m.y);
       const uf = ufEm(g.lng, g.lat);
-      document.getElementById('info').textContent = uf ? `UF: ${uf}` : '';
+      document.getElementById('info').textContent = uf ? `UF: ${uf} · ${contagemUF[uf] || 0} pontos` : '';
     });
 
     autoTeste();
     fetch(mapaBR ? 'data/br_ufs.geojson' : 'data/countries-110m.geo.json').then(r => r.json()).then(geo => {
       countries = geo;
-      if (mapaBR) enquadrarBR();
+      if (mapaBR) {
+        enquadrarBR();
+        if (samplePoints.length) prepararBR(samplePoints);
+      }
       setProj(current);
     });
     const dadosPontos = new URLSearchParams(location.search).get('dados') === 'ptwiki'
       ? 'data/ptwiki_amostra.json' : 'data/sample_points.json';
     fetch(dadosPontos).then(r => r.json()).then(pts => {
       samplePoints = pts;
-      rebuildPoints(pts);
+      if (mapaBR && countries && !pontosBR) prepararBR(pts);
+      rebuildPoints(pontosAtuais());
       draw();
     });
   </script>
