@@ -112,8 +112,8 @@ def test_search_pipeline():
     import pytest
 
     db_path = project_root / "data" / "thoth_zstd_v8.db"
-    if not db_path.is_file():
-        pytest.skip("Banco de integração ausente: data/thoth_zstd_v8.db")
+    if not db_path.is_file() or db_path.stat().st_size == 0:
+        pytest.skip("Banco de integração ausente ou vazio: data/thoth_zstd_v8.db")
     assert run_search_pipeline(), "Falha no pipeline de busca"
 
 
