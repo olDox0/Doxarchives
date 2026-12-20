@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Globo - protótipo CRT</title>
+  <style>
+    :root { --fg: #33ff66; --dim: #1a8a3a; --bg: #030a05; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: monospace; overflow: hidden; }
+    #globe { position: absolute; inset: 0; }
+    #status { position: absolute; top: 8px; left: 12px; font-size: 13px; text-shadow: 0 0 4px var(--fg); }
+    /* scanlines + vignette: CSS only, no WebGL post-processing */
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none;
+      background:
+        repeating-linear-gradient(to bottom, rgba(0,0,0,0.0) 0 2px, rgba(0,0,0,0.25) 2px 3px),
+        radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.7) 100%);
+    }
+  </style>
+</head>
+<body>
+  <div id="globe"></div>
+  <div id="status">carregando...</div>
+  <!-- Biblioteca local (MIT). Sem CDN, funciona offline. Versão 2.33.0. -->
+  <script src="libs/globe.gl.min.js"></script>
+  <script>
+    // Calibração: ajuste estes valores para o desempenho e a estética.
+    const CONFIG = {
+      dataUrl: 'data/sample_points.json',
+      pointRadius: 0.25,
+      pointAltitude: 0.01,
+      color: '#33ff66',
+      autoRotateSpeed: 0.3,   // 0 desliga a rotação
+      pixelRatioCap: 1        // reduz custo de GPU em telas de alta densidade
+    };
+
+    const el = document.getElementById('globe');
+    const globe = Globe()(el)
+      .globeImageUrl(null)
+      .backgroundColor('rgba(0,0,0,0)')
+      .showAtmosphere(false)
+      .pointAltitude(CONFIG.pointAltitude)
+      .pointRadius(CONFIG.pointRadius)
+      .pointColor(() => CONFIG.color);
+
+    globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.pixelRatioCap));
+    globe.controls().autoRotate = CONFIG.autoRotateSpeed > 0;
+    globe.controls().autoRotateSpeed = CONFIG.autoRotateSpeed;
+
+    fetch(CONFIG.dataUrl)
+      .then(r => r.json())
+      .then(points => {
+        globe.pointsData(points);
+        document.getElementById('status').textContent = points.length + ' pontos';
+      })
+      .catch(err => {
+        document.getElementById('status').textContent = 'erro ao carregar dados: ' + err.message;
+      });
+    // Obs.: fetch exige servidor local (ex.: python -m http.server) em alguns navegadores.
+  </script>
+</body>
+</html>
