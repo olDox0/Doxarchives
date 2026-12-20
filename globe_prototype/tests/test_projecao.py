@@ -55,16 +55,29 @@ def servidor():
         cwd=BASE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+CAMINHOS_CHROMIUM = [
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+]
+
+
 def abrir_navegador(p):
-    """Usa o Chrome já instalado (sem baixar nada). Se não houver, usa o Chromium do Playwright.
-    Pode ser forçado com a variável BROWSER_CHANNEL (ex.: chrome, msedge, ou vazio para o Playwright)."""
+    """Usa um Chromium já instalado (Edge ou Chrome), sem baixar nada.
+    Ordem: BROWSER_PATH (caminho do executável), depois os caminhos padrão do Edge e do Chrome,
+    e por último o Chromium do Playwright. Playwright controla só Chromium; Firefox não é suportado aqui."""
     import os
-    canal = os.environ.get("BROWSER_CHANNEL", "chrome")
-    if canal:
-        try:
-            return p.chromium.launch(channel=canal)
-        except Exception as e:
-            log("INFO", f"canal '{canal}' indisponível ({type(e).__name__}); usando o Chromium do Playwright")
+    candidatos = [os.environ.get("BROWSER_PATH")] + CAMINHOS_CHROMIUM
+    for caminho in filter(None, candidatos):
+        if os.path.exists(caminho):
+            try:
+                navegador = p.chromium.launch(executable_path=caminho)
+                log("INFO", f"navegador: {caminho}")
+                return navegador
+            except Exception as e:
+                log("INFO", f"falhou em {caminho}: {str(e).splitlines()[0][:160]}")
+    log("INFO", "usando o Chromium do Playwright (pode exigir 'python -m playwright install chromium')")
     return p.chromium.launch()
 
 
