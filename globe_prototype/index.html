@@ -77,6 +77,33 @@
       .catch(err => {
         console.error('erro ao carregar dados:', err.message);
       });
+
+    // ---- Sonda de desempenho: ativa só com ?probe=N (ex.: ?probe=5000) ----
+    // Gera N pontos aleatórios, mede FPS e tempo de frame por 5 s e registra no console com [PROBE].
+    (function probe() {
+      const n = parseInt(new URLSearchParams(location.search).get('probe'), 10);
+      if (!n || n <= 0) return;
+      const t0 = performance.now();
+      const pts = Array.from({ length: n }, () => ({
+        lat: Math.random() * 180 - 90, lng: Math.random() * 360 - 180, size: 0.3, color: CONFIG.color
+      }));
+      globe.pointsData(pts);
+      console.info(`[PROBE] ${n} pontos gerados e enviados em ${(performance.now() - t0).toFixed(1)} ms`);
+      const frames = [];
+      let last = performance.now();
+      const start = last;
+      function tick(now) {
+        frames.push(now - last);
+        last = now;
+        if (now - start < 5000) requestAnimationFrame(tick);
+        else {
+          const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+          const worst = Math.max(...frames);
+          console.info(`[PROBE] pontos=${n} | frames=${frames.length} | FPS médio=${(1000 / avg).toFixed(1)} | pior frame=${worst.toFixed(1)} ms | pixelRatio=${globe.renderer().getPixelRatio()} | antialias=${CONFIG.antialias}`);
+        }
+      }
+      requestAnimationFrame(tick);
+    })();
     // Obs.: fetch exige servidor local (ex.: python -m http.server) em alguns navegadores.
   </script>
 </body>

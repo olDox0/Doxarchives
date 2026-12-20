@@ -13,6 +13,9 @@ Protótipo isolado para testar visualização de pontos em globo, com estética 
     python -m http.server 8000
 Abra http://localhost:8000
 
+## Medição de desempenho
+Abra `http://localhost:8000/?probe=N` (ex.: `?probe=1000`, `?probe=5000`, `?probe=20000`) e veja o console (F12), linhas com `[PROBE]`. Cada execução gera pontos aleatórios e mede FPS por 5 s. Recarregue a página entre as medições.
+
 ## Calibração (pontos de partida)
 - `pointRadius`, `pointAltitude`: legibilidade dos pontos.
 - `autoRotateSpeed`: 0 para desligar.
