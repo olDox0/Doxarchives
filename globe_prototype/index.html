@@ -1,3 +1,4 @@
+<!-- globe_prototype/index.html -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -19,7 +20,7 @@
 </head>
 <body>
   <div id="globe"></div>
-  <!-- Biblioteca local (MIT). Sem CDN, funciona offline. Versão 2.33.0. -->
+  <!-- globe.gl 2.33.0 (MIT), github.com/vasturiano/globe.gl. Local, sem CDN. Ver thirdparty.toml. -->
   <script src="libs/globe.gl.min.js"></script>
   <script>
     // Calibração: ajuste estes valores para o desempenho e a estética.
@@ -31,6 +32,7 @@
       autoRotateSpeed: 0.3,   // 0 desliga a rotação
       pixelRatioCap: 0.75,    // menor = menos pixels = menos custo e menos banda na rede local
       antialias: false,       // desligado para reduzir custo de renderização
+      // fronteiras: world-atlas 2.0.2 (ISC), github.com/topojson/world-atlas
       countriesUrl: 'data/countries-110m.geo.json',
       countryFill: 'rgba(51,255,102,0.06)',
       countryBorder: '#ffffff',

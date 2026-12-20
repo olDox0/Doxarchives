@@ -25,3 +25,12 @@ Abra http://localhost:8000
 - Ligação com o backend (endpoint por bbox ou JSON por região).
 - Origem da coordenada: P625 direta, ou aproximada por P17/P131 (campo `kind`).
 - Fonte pixel local para o tema CRT (ainda não incluída).
+
+## Créditos e licenças
+Agradecimento aos autores dos projetos usados neste protótipo:
+- **globe.gl** 2.33.0, por Vasco Asturiano (MIT). https://github.com/vasturiano/globe.gl
+- **three.js**, incluído no build do globe.gl (MIT). https://github.com/mrdoob/three.js
+- **world-atlas** 2.0.2, por Michael Bostock e colaboradores (ISC). https://github.com/topojson/world-atlas
+- **topojson-client** (ISC), usado para converter a topologia em GeoJSON. https://github.com/topojson/topojson-client
+
+Versões, hashes e licenças estão em `thirdparty.toml`. Verificação: `python tests/check_thirdparty.py`.

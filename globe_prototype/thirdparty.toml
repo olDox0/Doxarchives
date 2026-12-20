@@ -1,0 +1,27 @@
+# globe_prototype/thirdparty.toml
+# Manifesto de terceiros: versão fixa, origem, licença e hash de cada arquivo vendorizado.
+# O installer (futuro) confere estes hashes antes de usar os arquivos.
+
+[[dependency]]
+name = "globe.gl"
+version = "2.33.0"
+license = "MIT"
+source = "https://github.com/vasturiano/globe.gl/tree/v2.33.0"
+artifact = "npm globe.gl@2.33.0 (dist/globe.gl.min.js)"
+npm_integrity = "sha512-33dHbCYPsHHsuDCVoReOB6wDiv53g6cc++qqn+tBze02oCMOJlJT96g+XLZ5HsIX4ZIa5srWzIArG0bykjcwDA=="
+file = "libs/globe.gl.min.js"
+sha256 = "7a536d98bf42b76b3153e5344f250dd4eedb1d66148c46c65ec9ffa091706a86"
+license_file = "libs/globe.gl.LICENSE"
+notes = "Build distribuído pelo npm; tag v2.33.0 do GitHub é a fonte. Build a partir do código ainda não reproduzido."
+
+[[dependency]]
+name = "world-atlas"
+version = "2.0.2"
+license = "ISC"
+source = "https://github.com/topojson/world-atlas/tree/v2.0.2"
+artifact = "npm world-atlas@2.0.2 (countries-110m.json), convertido para GeoJSON com topojson-client 3.1.0"
+npm_integrity = "sha512-IXfV0qwlKXpckz1FhwXVwKRjiIhOnWttOskm5CtxMsjgE/MXAYRHWJqgXOpM8IkcPBoXnyTU5lFHcYa5ChG0LQ=="
+file = "data/countries-110m.geo.json"
+sha256 = "d5e97de62078ae414efa8056dc56d6dc70243395f6afa2f5148c379653de8002"
+license_file = "data/world-atlas.LICENSE"
+notes = "Conversão feita por script próprio (topo.feature do topojson-client). Script ainda não versionado."
