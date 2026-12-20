@@ -11,16 +11,20 @@ Licença do conteúdo: CC BY-SA 4.0 (Wikipédia). Exige atribuição e mesma lic
 
 Uso:
   python tools/wikipedia_geo.py data/ptwiki-latest-geo_tags.sql.gz saida.ndjson [--limite N] [--todos-globos]
+  python tools/wikipedia_geo.py data/ptwiki-latest-geo_tags.sql.gz amostra.ndjson --amostra 5000
   python tools/wikipedia_geo.py --teste
 """
 import argparse
 import gzip
 import json
 import logging
+import random
 import re
 import sys
 import tempfile
 from pathlib import Path
+
+RE_LINK = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]")
 
 COLUNAS = ["gt_id", "gt_page_id", "gt_globe", "gt_primary", "gt_lat", "gt_lon",
            "gt_dim", "gt_type", "gt_name", "gt_country", "gt_region"]
@@ -71,6 +75,14 @@ def tuplas(linha: str):
         yield valores
 
 
+def limpar_nome(nome: str | None) -> str | None:
+    """Remove markup de link wiki ([[a|b]] vira b, [[a]] vira a); vazio vira None."""
+    if nome is None:
+        return None
+    texto = RE_LINK.sub(r"\1", nome).strip()
+    return texto or None
+
+
 def registro(valores: list) -> dict | None:
     """Converte uma tupla em registro; devolve None se o número de colunas não bater."""
     if len(valores) not in TAMANHOS_VALIDOS:
@@ -78,7 +90,7 @@ def registro(valores: list) -> dict | None:
     d = dict(zip(COLUNAS, valores))  # colunas extras (índices 11 e 12) não são usadas
     return {
         "page_id": d["gt_page_id"],
-        "name": d["gt_name"],
+        "name": limpar_nome(d["gt_name"]),
         "lat": d["gt_lat"],
         "lng": d["gt_lon"],
         "primary": d["gt_primary"],
@@ -99,9 +111,16 @@ def abrir(caminho: Path):
     return open(caminho, "rt", encoding="utf-8", errors="replace")
 
 
-def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool) -> dict:
+def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool,
+              amostra: int | None = None, seed: int = 42) -> dict:
+    """Extrai registros. limite: para após N tuplas lidas. amostra: sorteia N registros válidos
+    (reservatório, reprodutível com seed) em vez de gravar todos."""
     stats = {"linhas_insert": 0, "tuplas": 0, "gravadas": 0, "outro_globo": 0,
              "fora_do_intervalo": 0, "colunas_erradas": 0}
+    rng = random.Random(seed)
+    reservatorio: list = []
+    validas = 0
+    parar = False
     with abrir(dump) as f, saida.open("w", encoding="utf-8") as out:
         dentro = False  # o cabeçalho INSERT pode estar sozinho numa linha, com as tuplas nas seguintes
         for linha in f:
@@ -117,9 +136,10 @@ def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool) -
             if trecho.rstrip().endswith(";"):
                 dentro = False
             for valores in tuplas(trecho):
+                if limite is not None and stats["tuplas"] >= limite:
+                    parar = True
+                    break
                 stats["tuplas"] += 1
-                if limite is not None and stats["tuplas"] > limite:
-                    return stats
                 r = registro(valores)
                 if r is None:
                     stats["colunas_erradas"] += 1
@@ -130,8 +150,24 @@ def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool) -
                 if not coordenada_valida(r):
                     stats["fora_do_intervalo"] += 1
                     continue
+                if amostra is None:
+                    out.write(json.dumps(r, ensure_ascii=False) + "\n")
+                    stats["gravadas"] += 1
+                else:
+                    validas += 1
+                    if len(reservatorio) < amostra:
+                        reservatorio.append(r)
+                    else:
+                        j = rng.randrange(validas)
+                        if j < amostra:
+                            reservatorio[j] = r
+            if parar:
+                break
+        if amostra is not None:
+            for r in reservatorio:
                 out.write(json.dumps(r, ensure_ascii=False) + "\n")
-                stats["gravadas"] += 1
+            stats["validas_vistas"] = validas
+            stats["gravadas"] = len(reservatorio)
     return stats
 
 
@@ -168,7 +204,7 @@ def teste() -> int:
         nomes = [r["name"] for r in regs]
         ok_escape = "Paris, França ('centro')" in nomes
         ok_aspas = "D'Oeste" in nomes
-        ok_multi = {"Nova York", "Sydney", ""} <= set(nomes)
+        ok_multi = {"Nova York", "Sydney", None} <= set(nomes)
         print(("[OK] " if ok_multi else "[ER] ") + "INSERT com tuplas em linhas seguintes")
         erros += not ok_multi
         ok_null = next(r for r in regs if r["name"] == "São Paulo")["country"] is None
@@ -177,6 +213,24 @@ def teste() -> int:
                          ("NULL vira None", ok_null)]:
             print(("[OK] " if ok else "[ER] ") + nome)
             erros += not ok
+
+    with tempfile.TemporaryDirectory() as d:
+        dump = Path(d) / "t.sql"
+        dump.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+        st = processar(dump, Path(d) / "l.ndjson", 2, False)
+        ok_lim = st["tuplas"] == 2
+        print(("[OK] " if ok_lim else "[ER] ") + f"limite exato: {st['tuplas']} tuplas")
+        erros += not ok_lim
+        st2 = processar(dump, Path(d) / "a.ndjson", None, True, amostra=3, seed=1)
+        ok_am = (st2["gravadas"] == 3 and
+                 len((Path(d) / "a.ndjson").read_text(encoding="utf-8").splitlines()) == 3)
+        print(("[OK] " if ok_am else "[ER] ") + "amostra de 3 registros")
+        erros += not ok_am
+    ok_nome = (limpar_nome("[[Casa Dr. Juiz]] ou [[Casa Amarela (Oliveira do Conde)|Casa Amarela]]")
+               == "Casa Dr. Juiz ou Casa Amarela" and limpar_nome("") is None
+               and limpar_nome("  ") is None and limpar_nome(None) is None)
+    print(("[OK] " if ok_nome else "[ER] ") + "limpeza de nomes wiki e vazios")
+    erros += not ok_nome
 
     print("[OK] teste concluído sem erros." if erros == 0 else f"[ER] {erros} falha(s).")
     return erros
@@ -190,11 +244,13 @@ def main() -> int:
     p.add_argument("saida", type=Path)
     p.add_argument("--limite", type=int, default=None)
     p.add_argument("--todos-globos", action="store_true")
+    p.add_argument("--amostra", type=int, default=None, help="sorteia N registros válidos")
+    p.add_argument("--seed", type=int, default=42, help="semente da amostra (reprodutível)")
     args = p.parse_args()
     logging.basicConfig(filename=LOG_PATH, level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(message)s")
     logging.info("início: dump=%s limite=%s todos_globos=%s", args.dump, args.limite, args.todos_globos)
-    stats = processar(args.dump, args.saida, args.limite, args.todos_globos)
+    stats = processar(args.dump, args.saida, args.limite, args.todos_globos, args.amostra, args.seed)
     logging.info("fim: %s", stats)
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return 0
