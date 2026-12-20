@@ -1,4 +1,0 @@
-src
-thirdparty
-thoth_cli
-utils

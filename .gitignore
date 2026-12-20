@@ -1,0 +1,150 @@
+# DOXOADE
+# ====== Arquivos de Cache do Python
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+
+
+# ====== Arquivos de Ambiente Virtual ======
+venv/
+.venv/
+env/
+.env
+
+
+# ====== Arquivos de Build e Distribuição (para PyInstaller) ======
+pytest_temp_dir/
+build/
+dist/
+*.egg-info/
+*.spec
+*.dll # dependendo pode ser problematico
+hermes_async_log.dll*
+
+
+# ====== SENSÍVEIS ======
+chief_dossier.json
+chief_dossier_llm.md
+doxoade_report.json
+graph.html
+chief_dossier_llm.xml
+.bridge_build_cache.json
+contracts.json
+impact_report.html
+*_broker_contracts.json
+
+*.old_*
+*.db
+*.log
+*.txt
+*.bkp
+*.bak
+*.dox
+*.pyx
+*.old_trash
+*.xml
+*.dat
+*.dat
+*.7z
+
+# ====== Arquivos de Configuração de IDE ======
+.vscode/
+.idea/
+
+
+# ====== Arquivos de sistema do Windows ======
+desktop.ini
+Thumbs.db
+
+
+# ====== BACKUPS E ARQUIVOS TEMPORÁRIOS ======
+regression_tests/canon/
+recovery_zone/
+credentials.json
+token.json
+config.json
+
+.nppBackup
+nppBackup/
+./nppBackup/
+
+tmp/
+Vers/
+
+*.mak
+*.log
+
+data/
+
+# ====== Doxoade cache files ======
+.doxoade_cache/
+.doxoade/
+.doxoade/vulcan/foundry/
+.doxoade/vulcan/opt_py/
+.dox_agent_workspace/
+.dox_lab/
+
+# ====== terceirizados ======
+thirdparty/w64devkit/
+doxoade/tools/benzaiten_gui/native/include/
+models/smol_sys/
+
+# --- DOXOADE LOCAL DATA ---
+# Ignora o banco de dados (pode conter caminhos absolutos do seu PC)
+data/doxoade.db
+data/doxoade.db-wal
+data/doxoade.db-shm
+
+doxoade/tools/hermes_systems/native/.bridge_build_cache.json
+
+# ═════════════════════════════════════════════════════════════════════
+# 🔨 ARTEFATOS EFÊMEROS DE COMPILAÇÃO C / JANUS / HERMES / ASM / OS dump
+# ═════════════════════════════════════════════════════════════════════
+doxoade/tools/hermes_systems/native/*.dll
+doxoade/tools/hermes_systems/native/*.pyd
+doxoade/tools/hermes_systems/native/.bridge_build_cache.json
+.bridge_build_cache.json
+*.pyd
+*.dll
+*.dll.*
+*.old_*
+hermes_async_log.dll*
+*.o
+*.a
+.doxoade/janus/
+.doxoade/mesh_daemon.pid
+.doxoade/mesh_state.json
+.doxoade_assembly.json
+# OS Dev & Emulation Artifacts
+*.img
+*.bin
+qemu_trace.log
+serial.log
+firmware/
+
+# rev_eng — saídas de experimento
+doxoade/tools/rev_eng/bin/
+out_*.json
+dbg_*.txt
+doxoade/tools/rev_eng/tests/fixtures/*.exe
+
+
+# ====== Exceções ======
+
+# Exceções (Auto-fixed pelo Doxoade)
+
+# Exceções (Auto-fixed pelo Doxoade)
+!requirements.txt
+!PipelineHelp.txt
+!data/acervo/
+!data/acervo/bricks/
+!data/acervo/bricks/*.py
+
+# Doxoade git-search references
+references/
+thirdparty/unity/
+thirdparty/w64devkit/
+thirdparty/winlibs*
+thirdparty/capstone-src

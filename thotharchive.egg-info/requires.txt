@@ -1,4 +1,0 @@
-click>=8.0
-zstandard>=0.20
-psutil>=5.9
-toml>=0.10
