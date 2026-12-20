@@ -138,6 +138,20 @@ class ZimReader:
         if not raw:
             return []
         body = raw[1:]
+        # The final cluster may be followed by unrelated ZIM structures.
+        # For an uncompressed cluster, the offset table gives its exact end.
+        if idx == self.cluster_count - 1 and (raw[0] & 0x0F) in (0, 1):
+            width = 8 if raw[0] & 0x10 else 4
+            fmt = "<Q" if width == 8 else "<I"
+            if len(body) < width:
+                raise ValueError("tabela de offsets do último cluster truncada")
+            table_size = struct.unpack_from(fmt, body, 0)[0]
+            if table_size < 2 * width or table_size % width or table_size > len(body):
+                raise ValueError("tabela de offsets do último cluster inválida")
+            end_offset = struct.unpack_from(fmt, body, table_size - width)[0]
+            if not table_size <= end_offset <= len(body):
+                raise ValueError("fim do último cluster inválido")
+            body = body[:end_offset]
         if body[:4] == b"\x28\xb5\x2f\xfd":            # zstd
             data = zstd.ZstdDecompressor().decompress(
                 body, max_output_size=512 * 1024 * 1024)
