@@ -4,3 +4,5 @@ data/*.gz
 data/*.sql
 data/*.ndjson
 tools/*.log
+# amostra derivada da Wikipedia (CC BY-SA): gerada localmente, não versionada
+data/ptwiki_amostra.json

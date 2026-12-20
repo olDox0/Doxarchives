@@ -11,7 +11,7 @@ Licença do conteúdo: CC BY-SA 4.0 (Wikipédia). Exige atribuição e mesma lic
 
 Uso:
   python tools/wikipedia_geo.py data/ptwiki-latest-geo_tags.sql.gz saida.ndjson [--limite N] [--todos-globos]
-  python tools/wikipedia_geo.py data/ptwiki-latest-geo_tags.sql.gz amostra.ndjson --amostra 5000
+  python tools/wikipedia_geo.py data/ptwiki-latest-geo_tags.sql.gz data/ptwiki_amostra.json --amostra 5000 --pontos
   python tools/wikipedia_geo.py --teste
 """
 import argparse
@@ -112,9 +112,10 @@ def abrir(caminho: Path):
 
 
 def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool,
-              amostra: int | None = None, seed: int = 42) -> dict:
+              amostra: int | None = None, seed: int = 42, formato: str = "ndjson") -> dict:
     """Extrai registros. limite: para após N tuplas lidas. amostra: sorteia N registros válidos
-    (reservatório, reprodutível com seed) em vez de gravar todos."""
+    (reservatório, reprodutível com seed) em vez de gravar todos.
+    formato: "ndjson" (um registro por linha) ou "pontos" (JSON array para o globo/mapa, só com amostra)."""
     stats = {"linhas_insert": 0, "tuplas": 0, "gravadas": 0, "outro_globo": 0,
              "fora_do_intervalo": 0, "colunas_erradas": 0}
     rng = random.Random(seed)
@@ -163,7 +164,12 @@ def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool,
                             reservatorio[j] = r
             if parar:
                 break
-        if amostra is not None:
+        if amostra is not None and formato == "pontos":
+            pontos = [{"lat": r["lat"], "lng": r["lng"],
+                       "label": r["name"] or f"wiki:{r['page_id']}", "kind": "wiki"}
+                      for r in reservatorio]
+            out.write(json.dumps(pontos, ensure_ascii=False))
+        elif amostra is not None:
             for r in reservatorio:
                 out.write(json.dumps(r, ensure_ascii=False) + "\n")
             stats["validas_vistas"] = validas
@@ -232,6 +238,16 @@ def teste() -> int:
     print(("[OK] " if ok_nome else "[ER] ") + "limpeza de nomes wiki e vazios")
     erros += not ok_nome
 
+    with tempfile.TemporaryDirectory() as d:
+        dump = Path(d) / "t.sql"
+        dump.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+        processar(dump, Path(d) / "p.json", None, True, amostra=2, seed=1, formato="pontos")
+        pts = json.loads((Path(d) / "p.json").read_text(encoding="utf-8"))
+        ok_pts = (len(pts) == 2 and set(pts[0]) == {"lat", "lng", "label", "kind"}
+                  and all(-90 <= q["lat"] <= 90 and -180 <= q["lng"] <= 180 for q in pts))
+        print(("[OK] " if ok_pts else "[ER] ") + "formato de pontos para globo/mapa")
+        erros += not ok_pts
+
     print("[OK] teste concluído sem erros." if erros == 0 else f"[ER] {erros} falha(s).")
     return erros
 
@@ -246,11 +262,15 @@ def main() -> int:
     p.add_argument("--todos-globos", action="store_true")
     p.add_argument("--amostra", type=int, default=None, help="sorteia N registros válidos")
     p.add_argument("--seed", type=int, default=42, help="semente da amostra (reprodutível)")
+    p.add_argument("--pontos", action="store_true", help="grava JSON para globo/mapa (exige --amostra)")
     args = p.parse_args()
     logging.basicConfig(filename=LOG_PATH, level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(message)s")
     logging.info("início: dump=%s limite=%s todos_globos=%s", args.dump, args.limite, args.todos_globos)
-    stats = processar(args.dump, args.saida, args.limite, args.todos_globos, args.amostra, args.seed)
+    if args.pontos and args.amostra is None:
+        p.error("--pontos exige --amostra")
+    stats = processar(args.dump, args.saida, args.limite, args.todos_globos, args.amostra, args.seed,
+                      "pontos" if args.pontos else "ndjson")
     logging.info("fim: %s", stats)
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return 0

@@ -244,7 +244,9 @@
       countries = geo;
       setProj(current);
     });
-    fetch('data/sample_points.json').then(r => r.json()).then(pts => {
+    const dadosPontos = new URLSearchParams(location.search).get('dados') === 'ptwiki'
+      ? 'data/ptwiki_amostra.json' : 'data/sample_points.json';
+    fetch(dadosPontos).then(r => r.json()).then(pts => {
       samplePoints = pts;
       rebuildPoints(pts);
       draw();

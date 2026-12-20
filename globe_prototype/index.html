@@ -143,7 +143,7 @@
     });
 
     if (!probeN) {
-      fetch(CONFIG.dataUrl)
+      fetch(params.get('dados') === 'ptwiki' ? 'data/ptwiki_amostra.json' : CONFIG.dataUrl)
         .then(r => r.json())
         .then(points => {
           allPoints = points;
