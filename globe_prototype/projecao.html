@@ -137,7 +137,15 @@
 
     let pointsCache = null;
 
+    // Agenda o redesenho para o próximo frame: eventos rápidos (roda, arraste) não empilham desenhos.
+    let redesenhoPendente = false;
     function draw() {
+      if (redesenhoPendente) return;
+      redesenhoPendente = true;
+      requestAnimationFrame(() => { redesenhoPendente = false; desenhar(); });
+    }
+
+    function desenhar() {
       const proj = PROJ[current];
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#030a05';
@@ -152,12 +160,20 @@
         ctx.stroke(basePath);
       }
       if (pointsCache) {
-        pointsCache.forEach(({ x, y, approx }) => {
+        // Um caminho e um fill por cor, em coordenadas de tela: raio fixo de 4 px.
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const s = view.scale, ox = view.ox, oy = view.oy;
+        for (const approx of [false, true]) {
           ctx.fillStyle = approx ? '#1a8a3a' : '#33ff66';
           ctx.beginPath();
-          ctx.arc(x, y, 4 / view.scale, 0, Math.PI * 2);
+          for (const p of pointsCache) {
+            if (p.approx !== approx) continue;
+            const x = p.x * s + ox, y = p.y * s + oy;
+            ctx.moveTo(x + 4, y);
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+          }
           ctx.fill();
-        });
+        }
       }
     }
 
