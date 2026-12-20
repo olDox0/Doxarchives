@@ -42,6 +42,32 @@
       }
     };
 
+    // Inversas: x, y em unidades do mapa -> latitude e longitude em graus.
+    const INV = {
+      equirect(x, y) {
+        return { lat: 90 - y / H * 180, lng: x / W * 360 - 180 };
+      },
+      mercator(x, y) {
+        const k = W / (2 * Math.PI);
+        const phi = 2 * Math.atan(Math.exp((H / 2 - y) / k)) - Math.PI / 2;
+        return { lat: phi * 180 / Math.PI, lng: x / W * 360 - 180 };
+      }
+    };
+
+    // Ida e volta: coordenada -> tela -> coordenada deve voltar ao valor original.
+    // Erro máximo medido sobre uma grade de latitudes e longitudes.
+    function erroIdaEVolta(nome) {
+      let maior = 0;
+      for (let lat = -80; lat <= 80; lat += 10) {
+        for (let lng = -170; lng <= 170; lng += 10) {
+          const p = PROJ[nome](lat, lng);
+          const q = INV[nome](p.x, p.y);
+          maior = Math.max(maior, Math.abs(q.lat - lat), Math.abs(q.lng - lng));
+        }
+      }
+      return maior;
+    }
+
     // Auto-teste (padrão do ProDeNov): valores conhecidos.
     function autoTeste() {
       const out = [];
@@ -56,6 +82,11 @@
       // Desenrolar longitudes não pode criar saltos maiores que 180°.
       const unwrapped = unwrapRing([[170, 0], [-170, 0], [-175, 1]]);
       out.push(['unwrap continua após antimeridiano', Math.abs(unwrapped[1][0] - 190) < 1e-9]);
+      // Ida e volta: erro abaixo de 1e-6 graus (cerca de 0,1 m) nas duas projeções.
+      const errEq = erroIdaEVolta('equirect');
+      out.push([`ida e volta equirect (erro ${errEq.toExponential(1)}°)`, errEq < 1e-6]);
+      const errMe = erroIdaEVolta('mercator');
+      out.push([`ida e volta mercator (erro ${errMe.toExponential(1)}°)`, errMe < 1e-6]);
       const fail = out.filter(([, ok]) => !ok);
       out.forEach(([nome, ok]) => console.info(ok ? `[OK] ${nome}` : `[ER] ${nome}`));
       if (fail.length) console.error(`[ER] ${fail.length} teste(s) de projeção falharam`);
@@ -186,7 +217,20 @@
       view.oy = drag.oy + (ev.clientY - drag.y) * sy;
       draw();
     });
-    const endDrag = () => { drag = null; canvas.classList.remove('dragging'); };
+    // Clique (sem arrasto) mostra a latitude e longitude sob o cursor: inversa da projeção atual.
+    function mostrarCoordenada(ev) {
+      const m = toMapCoords(ev);
+      const g = INV[current](m.x, m.y);
+      const dentro = Math.abs(g.lat) <= 90 && Math.abs(g.lng) <= 180;
+      document.getElementById('info').textContent = dentro
+        ? `${current}: lat ${g.lat.toFixed(4)}°, lng ${g.lng.toFixed(4)}°`
+        : 'fora do mapa';
+    }
+    const endDrag = (ev) => {
+      if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 4) mostrarCoordenada(ev);
+      drag = null;
+      canvas.classList.remove('dragging');
+    };
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
     canvas.addEventListener('dblclick', resetView);
