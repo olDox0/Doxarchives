@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Globo - protótipo CRT</title>
   <style>
-    :root { --fg: #33ff66; --dim: #1a8a3a; --bg: #030a05; }
+    :root { --fg: #33ff66; --bg: #030a05; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: monospace; overflow: hidden; }
     #globe { position: absolute; inset: 0; }
-    /* scanlines + vignette: CSS only, no WebGL post-processing */
+    /* scanlines + vinheta: só CSS, sem pós-processamento no WebGL */
     body::after {
       content: ""; position: fixed; inset: 0; pointer-events: none;
       background:
@@ -23,25 +23,29 @@
   <!-- globe.gl 2.33.0 (MIT), github.com/vasturiano/globe.gl. Local, sem CDN. Ver thirdparty.toml. -->
   <script src="libs/globe.gl.min.js"></script>
   <script>
-    // Calibração: ajuste estes valores para o desempenho e a estética.
+    // Calibração: ajuste estes valores para desempenho e estética.
     const CONFIG = {
       dataUrl: 'data/sample_points.json',
+      // fronteiras: world-atlas 2.0.2 (ISC), github.com/topojson/world-atlas
+      countriesUrl: 'data/countries-110m.geo.json',
       pointRadius: 0.25,
       pointAltitude: 0.01,
       color: '#33ff66',
       autoRotateSpeed: 0.3,   // 0 desliga a rotação
-      pixelRatioCap: 0.75,    // menor = menos pixels = menos custo e menos banda na rede local
-      antialias: false,       // desligado para reduzir custo de renderização
-      // fronteiras: world-atlas 2.0.2 (ISC), github.com/topojson/world-atlas
-      countriesUrl: 'data/countries-110m.geo.json',
+      pixelRatioCap: 0.75,    // menos pixels = menos custo de GPU e de rede local
+      antialias: false,
       countryFill: 'rgba(51,255,102,0.06)',
       countryBorder: '#ffffff',
-      countryAltitude: 0.005
+      countryAltitude: 0.005,
+      idlePause: true,        // para o loop de animação quando o globo está parado
+      idleMs: 1500            // tempo sem interação até pausar
     };
 
-    const el = document.getElementById('globe');
-    const globe = Globe({ rendererConfig: { antialias: CONFIG.antialias } })(el)
-      .globeImageUrl(null)
+    const params = new URLSearchParams(location.search);
+    const probeN = parseInt(params.get('probe'), 10) || 0;
+    const noCountries = params.get('nocountries') === '1';
+
+    const globe = Globe({ rendererConfig: { antialias: CONFIG.antialias } })(document.getElementById('globe'))
       .backgroundColor('rgba(0,0,0,0)')
       .showAtmosphere(false)
       .pointAltitude(CONFIG.pointAltitude)
@@ -50,9 +54,11 @@
       .polygonCapColor(() => CONFIG.countryFill)
       .polygonSideColor(() => 'rgba(0,0,0,0)')
       .polygonStrokeColor(() => CONFIG.countryBorder)
-      .polygonAltitude(CONFIG.countryAltitude);
+      .polygonAltitude(CONFIG.countryAltitude)
+      .globeImageUrl(null);
 
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.pixelRatioCap));
+
     // Globo sem brilho: superfície preta, sem especular, para não criar reflexo.
     const mat = globe.globeMaterial();
     mat.color.set('#000000');
@@ -63,10 +69,25 @@
     globe.controls().autoRotate = CONFIG.autoRotateSpeed > 0;
     globe.controls().autoRotateSpeed = CONFIG.autoRotateSpeed;
 
-    fetch(CONFIG.countriesUrl)
-      .then(r => r.json())
-      .then(geo => globe.polygonsData(geo.features))
-      .catch(err => console.warn('países não carregados:', err.message));
+    // Parada do loop quando ocioso: só se não houver rotação automática.
+    if (CONFIG.idlePause && CONFIG.autoRotateSpeed === 0) {
+      let idleTimer = null;
+      const wake = () => {
+        clearTimeout(idleTimer);
+        globe.resumeAnimation();
+        idleTimer = setTimeout(() => globe.pauseAnimation(), CONFIG.idleMs);
+      };
+      ['pointerdown', 'pointermove', 'wheel', 'touchstart'].forEach(ev =>
+        document.getElementById('globe').addEventListener(ev, wake, { passive: true }));
+      wake();
+    }
+
+    if (!noCountries) {
+      fetch(CONFIG.countriesUrl)
+        .then(r => r.json())
+        .then(geo => globe.polygonsData(geo.features))
+        .catch(err => console.warn('países não carregados:', err.message));
+    }
 
     fetch(CONFIG.dataUrl)
       .then(r => r.json())
@@ -74,37 +95,41 @@
         globe.pointsData(points);
         console.info(points.length + ' pontos carregados');
       })
-      .catch(err => {
-        console.error('erro ao carregar dados:', err.message);
-      });
+      .catch(err => console.error('erro ao carregar dados:', err.message));
 
-    // ---- Sonda de desempenho: ativa só com ?probe=N (ex.: ?probe=5000) ----
-    // Gera N pontos aleatórios, mede FPS e tempo de frame por 5 s e registra no console com [PROBE].
-    (function probe() {
-      const n = parseInt(new URLSearchParams(location.search).get('probe'), 10);
-      if (!n || n <= 0) return;
-      const t0 = performance.now();
-      const pts = Array.from({ length: n }, () => ({
+    // ---- Sonda de desempenho: ?probe=N (ex.: ?probe=5000) ----
+    // Gera N pontos, aguarda 3 s de aquecimento e mede 5 s de frames.
+    // ?nocountries=1 desliga as fronteiras, para isolar o custo delas.
+    if (probeN > 0) {
+      const WARMUP_MS = 3000, SAMPLE_MS = 5000;
+      const pts = Array.from({ length: probeN }, () => ({
         lat: Math.random() * 180 - 90, lng: Math.random() * 360 - 180, size: 0.3, color: CONFIG.color
       }));
-      globe.pointsData(pts);
-      console.info(`[PROBE] ${n} pontos gerados e enviados em ${(performance.now() - t0).toFixed(1)} ms`);
-      const frames = [];
-      let last = performance.now();
-      const start = last;
-      function tick(now) {
-        frames.push(now - last);
-        last = now;
-        if (now - start < 5000) requestAnimationFrame(tick);
-        else {
-          const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
-          const worst = Math.max(...frames);
-          console.info(`[PROBE] pontos=${n} | frames=${frames.length} | FPS médio=${(1000 / avg).toFixed(1)} | pior frame=${worst.toFixed(1)} ms | pixelRatio=${globe.renderer().getPixelRatio()} | antialias=${CONFIG.antialias}`);
+      setTimeout(() => {
+        globe.pointsData(pts);
+        const frames = [];
+        let last = null;
+        let sampleStart = null;
+        const t0 = performance.now();
+        function report() {
+          const s = [...frames].sort((a, b) => a - b);
+          const mean = s.reduce((a, b) => a + b, 0) / s.length;
+          const median = s[Math.floor(s.length / 2)];
+          const p95 = s[Math.floor(s.length * 0.95)];
+          console.info(`[PROBE] pontos=${probeN} | countries=${!noCountries} | autoRotate=${CONFIG.autoRotateSpeed > 0} | ` +
+            `frames=${s.length} | FPS médio=${(1000 / mean).toFixed(1)} | frame mediana=${median.toFixed(1)} ms | ` +
+            `p95=${p95.toFixed(1)} ms | pior=${s[s.length - 1].toFixed(1)} ms | pixelRatio=${globe.renderer().getPixelRatio()} | antialias=${CONFIG.antialias}`);
         }
-      }
-      requestAnimationFrame(tick);
-    })();
-    // Obs.: fetch exige servidor local (ex.: python -m http.server) em alguns navegadores.
+        function tick(now) {
+          if (last !== null && sampleStart !== null) frames.push(now - last);
+          if (sampleStart === null && now - t0 >= WARMUP_MS) sampleStart = now;
+          last = now;
+          if (sampleStart !== null && now - sampleStart >= SAMPLE_MS) return report();
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }, 0);
+    }
   </script>
 </body>
 </html>
