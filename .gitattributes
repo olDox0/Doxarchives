@@ -1,0 +1,3 @@
+# Terceiros: nunca converter quebras de linha (evita alterar o hash)
+globe_prototype/libs/* binary
+globe_prototype/data/*.geo.json binary
