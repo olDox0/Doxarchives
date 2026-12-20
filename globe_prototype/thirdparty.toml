@@ -12,7 +12,8 @@ npm_integrity = "sha512-33dHbCYPsHHsuDCVoReOB6wDiv53g6cc++qqn+tBze02oCMOJlJT96g+
 file = "libs/globe.gl.min.js"
 sha256 = "7a536d98bf42b76b3153e5344f250dd4eedb1d66148c46c65ec9ffa091706a86"
 license_file = "libs/globe.gl.LICENSE"
-notes = "Build distribuído pelo npm; tag v2.33.0 do GitHub é a fonte. Build a partir do código ainda não reproduzido."
+built_from_source = "git tag v2.33.0, npm run build (Node 22; rollup.config.js com `with { type: 'json' }` no lugar de `assert`). sha256 do build idêntico ao artefato do npm: 7a536d98bf42b76b3153e5344f250dd4eedb1d66148c46c65ec9ffa091706a86"
+reproduced = true
 
 [[dependency]]
 name = "world-atlas"
@@ -24,4 +25,5 @@ npm_integrity = "sha512-IXfV0qwlKXpckz1FhwXVwKRjiIhOnWttOskm5CtxMsjgE/MXAYRHWJqg
 file = "data/countries-110m.geo.json"
 sha256 = "d5e97de62078ae414efa8056dc56d6dc70243395f6afa2f5148c379653de8002"
 license_file = "data/world-atlas.LICENSE"
-notes = "Conversão feita por script próprio (topo.feature do topojson-client). Script ainda não versionado."
+notes = "Não reproduzido: o build do GitHub (script prepublish) baixa dados de naciscdn.org (Natural Earth), bloqueado nesta sessão. Usa o artefato do npm. Conversão para GeoJSON feita com topo.feature do topojson-client 3.1.0; script ainda não versionado."
+reproduced = false
