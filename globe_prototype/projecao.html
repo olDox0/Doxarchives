@@ -1,0 +1,120 @@
+<!-- globe_prototype/projecao.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projeção - teste</title>
+  <style>
+    :root { --fg: #33ff66; --bg: #030a05; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: monospace; }
+    #controls { padding: 8px 12px; font-size: 13px; }
+    button { background: none; color: var(--fg); border: 1px solid var(--fg); font-family: monospace; padding: 4px 8px; cursor: pointer; }
+    button.on { background: var(--fg); color: var(--bg); }
+    canvas { display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button id="eq" class="on">equirretangular</button>
+    <button id="merc">mercator</button>
+    <span id="info"></span>
+  </div>
+  <canvas id="c" width="1080" height="540"></canvas>
+  <script>
+    // Projeções: recebem latitude e longitude em graus, devolvem x e y em pixels do canvas.
+    const W = 1080, H = 540;
+    const PROJ = {
+      // Equirretangular: linear em lat/lng. Simples, sem distorção de forma na conta, mas distorce área nos polos.
+      equirect(lat, lng) {
+        return { x: (lng + 180) / 360 * W, y: (90 - lat) / 180 * H };
+      },
+      // Mercator (esférica): preserva ângulos, distorce áreas em altas latitudes. Latitude limitada a ±85°.
+      mercator(lat, lng) {
+        const phi = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+        const k = W / (2 * Math.PI);
+        return {
+          x: (lng + 180) / 360 * W,
+          y: H / 2 - k * Math.log(Math.tan(Math.PI / 4 + phi / 2))
+        };
+      }
+    };
+
+    // Auto-teste (padrão do ProDeNov): valores conhecidos.
+    function autoTeste() {
+      const out = [];
+      const eq0 = PROJ.equirect(0, 0);
+      out.push(['equirect centro', Math.abs(eq0.x - W / 2) < 1e-9 && Math.abs(eq0.y - H / 2) < 1e-9]);
+      const sp = PROJ.equirect(-23.55, -46.63);
+      out.push(['equirect São Paulo x', Math.abs(sp.x - (133.37 / 360) * W) < 1e-6]);
+      const m0 = PROJ.mercator(0, 0);
+      out.push(['mercator equador', Math.abs(m0.y - H / 2) < 1e-9]);
+      const mn = PROJ.mercator(60, 0), ms = PROJ.mercator(-60, 0);
+      out.push(['mercator simétrica', Math.abs((H / 2 - mn.y) - (ms.y - H / 2)) < 1e-6]);
+      const fail = out.filter(([, ok]) => !ok);
+      out.forEach(([nome, ok]) => console.info(ok ? `[OK] ${nome}` : `[ER] ${nome}`));
+      if (fail.length) console.error(`[ER] ${fail.length} teste(s) de projeção falharam`);
+      return fail.length === 0;
+    }
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let current = 'equirect';
+    let countries = null;
+
+    // Desenha um anel de polígono; ignora os que cruzam o antimeridiano (limitação conhecida).
+    function drawRing(ring, proj) {
+      ctx.beginPath();
+      ring.forEach(([lng, lat], i) => {
+        const p = proj(lat, lng);
+        i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+    }
+
+    function draw() {
+      const proj = PROJ[current];
+      ctx.fillStyle = '#030a05';
+      ctx.fillRect(0, 0, W, H);
+      if (countries) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.8;
+        countries.features.forEach(f => {
+          const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+          polys.forEach(rings => rings.forEach(ring => {
+            drawRing(ring, proj);
+            ctx.stroke();
+          }));
+        });
+      }
+      // Pontos de exemplo, na mesma projeção.
+      fetch('data/sample_points.json').then(r => r.json()).then(pts => {
+        pts.forEach(p => {
+          const q = proj(p.lat, p.lng);
+          ctx.fillStyle = p.kind === 'approx' ? '#1a8a3a' : '#33ff66';
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      document.getElementById('info').textContent = current;
+    }
+
+    function setProj(name) {
+      current = name;
+      document.getElementById('eq').classList.toggle('on', name === 'equirect');
+      document.getElementById('merc').classList.toggle('on', name === 'mercator');
+      draw();
+    }
+    document.getElementById('eq').onclick = () => setProj('equirect');
+    document.getElementById('merc').onclick = () => setProj('mercator');
+
+    autoTeste();
+    fetch('data/countries-110m.geo.json').then(r => r.json()).then(geo => {
+      countries = geo;
+      draw();
+    });
+    draw();
+  </script>
+</body>
+</html>
