@@ -110,3 +110,7 @@ ignore = [
 ]
 
 exclude_categories = ["STYLE", "DOCS"]
+
+# Legacy scripts require external data and may overwrite local databases.
+[tool.pytest.ini_options]
+addopts = "--ignore=tests/legacy"
