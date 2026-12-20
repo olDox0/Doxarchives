@@ -31,30 +31,37 @@
       pointRadius: 0.25,
       pointAltitude: 0.01,
       color: '#33ff66',
-      autoRotateSpeed: 0,     // 0 = sem rotação (medição mais limpa)
+      autoRotateSpeed: 0,     // 0 = sem rotação
       pixelRatioCap: 0.75,    // menos pixels = menos custo de GPU e de rede local
       antialias: false,
+      mergePoints: true,      // pointsMerge: uma geometria para todos os pontos (ganho principal)
+      hover: false,           // teste de ponteiro sobre pontos (custa caro com merge)
+      cull: true,             // desenha só o hemisfério visível (lazy)
+      cullMarginDeg: 10,      // folga além do limbo, para não piscar nas bordas
       countryFill: 'rgba(51,255,102,0.06)',
       countryBorder: '#ffffff',
       countryAltitude: 0.005,
       idlePause: true,        // para o loop de animação quando ocioso (sem rotação)
       idleMs: 1500,           // tempo sem interação até pausar
       warmupMs: 3000,         // aquecimento antes de medir
-      sampleMs: 5000          // janela de medição
+      sampleMs: 5000,         // janela de medição
+      repeats: 3              // repetições por configuração no bench
     };
 
     // ---- Parâmetros de URL ----
-    // ?probe=N      mede N pontos (uma medição)
-    // ?bench=1      com ?probe=N, roda a matriz: merge x hover (4 medições)
-    // ?merge=1      pointsMerge ligado
-    // ?nohover=1    desliga o teste de ponteiro (hover)
-    // ?nocountries=1 sem fronteiras
+    // ?probe=N        mede N pontos (uma configuração, com repetições)
+    // ?bench=1        com ?probe=N, roda a matriz merge x hover (cada uma com repetições)
+    // ?merge=0|1      pointsMerge (padrão: 1)
+    // ?hover=0|1      teste de ponteiro (padrão: 0)
+    // ?cull=0|1       hemisfério visível (padrão: 1 fora do probe; 0 no probe, para medir o total)
+    // ?nocountries=1  sem fronteiras
     const params = new URLSearchParams(location.search);
     const probeN = parseInt(params.get('probe'), 10) || 0;
     const bench = params.get('bench') === '1';
-    const useMerge = params.get('merge') === '1';
-    const noHover = params.get('nohover') === '1';
     const noCountries = params.get('nocountries') === '1';
+    const useMerge = params.has('merge') ? params.get('merge') === '1' : CONFIG.mergePoints;
+    const useHover = params.has('hover') ? params.get('hover') === '1' : CONFIG.hover;
+    const useCull = params.has('cull') ? params.get('cull') === '1' : (probeN ? false : CONFIG.cull);
 
     const globe = Globe({ rendererConfig: { antialias: CONFIG.antialias } })(document.getElementById('globe'))
       .backgroundColor('rgba(0,0,0,0)')
@@ -69,7 +76,7 @@
       .polygonAltitude(CONFIG.countryAltitude)
       .globeImageUrl(null);
 
-    if (noHover) globe.pointerEventsFilter(() => false);
+    globe.pointerEventsFilter(useHover ? () => true : () => false);
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.pixelRatioCap));
 
     // Globo sem brilho: superfície preta, sem especular, para não criar reflexo.
@@ -102,18 +109,52 @@
         .catch(err => console.warn('países não carregados:', err.message));
     }
 
+    // ---- Pontos e hemisfério visível ----
+    let allPoints = [];
+    let visibleCount = 0;
+
+    // Ângulo central entre dois pontos (graus), pela fórmula de haversine.
+    function angularDeg(lat1, lng1, lat2, lng2) {
+      const r = Math.PI / 180;
+      const dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
+      return 2 * Math.asin(Math.min(1, Math.sqrt(a))) / r;
+    }
+
+    // Um ponto é visível se está a menos de 90° (mais a folga) do centro da câmera.
+    function applyCulling() {
+      if (!useCull || allPoints.length === 0) {
+        globe.pointsData(allPoints);
+        visibleCount = allPoints.length;
+        return;
+      }
+      const c = globe.pointOfView();
+      const limit = 90 + CONFIG.cullMarginDeg;
+      const visible = allPoints.filter(p => angularDeg(c.lat, c.lng, p.lat, p.lng) <= limit);
+      visibleCount = visible.length;
+      globe.pointsData(visible);
+    }
+
+    // Reaplica o recorte ao mover a câmera, no máximo a cada 200 ms.
+    let cullTimer = null;
+    globe.controls().addEventListener('change', () => {
+      if (!useCull || cullTimer) return;
+      cullTimer = setTimeout(() => { cullTimer = null; applyCulling(); }, 200);
+    });
+
     if (!probeN) {
       fetch(CONFIG.dataUrl)
         .then(r => r.json())
         .then(points => {
-          globe.pointsData(points);
-          console.info(points.length + ' pontos carregados');
+          allPoints = points;
+          applyCulling();
+          console.info(points.length + ' pontos carregados, ' + visibleCount + ' visíveis');
         })
         .catch(err => console.error('erro ao carregar dados:', err.message));
     }
 
     // ---- Telemetria automática (só com ?probe=N) ----
-    // Resultados ficam em window.GLOBE_TELEMETRY e no console (console.table no fim do bench).
+    // Resultados em window.GLOBE_TELEMETRY e no console. Cada configuração roda `repeats` vezes.
     window.GLOBE_TELEMETRY = [];
 
     function makePoints(n) {
@@ -122,11 +163,17 @@
       }));
     }
 
-    function runSample(n, merge, hover) {
+    function median(arr) {
+      const s = [...arr].sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)];
+    }
+
+    function runSample(n, merge, hover, rep) {
       return new Promise(resolve => {
         globe.pointsMerge(merge);
         globe.pointerEventsFilter(hover ? () => true : () => false);
-        globe.pointsData(makePoints(n));
+        allPoints = makePoints(n);
+        applyCulling();
 
         const frames = [];
         let last = null, sampleStart = null;
@@ -140,7 +187,8 @@
             const s = [...frames].sort((a, b) => a - b);
             const mean = s.reduce((a, b) => a + b, 0) / s.length;
             const r = {
-              pontos: n, merge, hover, fronteiras: !noCountries, rotacao: CONFIG.autoRotateSpeed > 0,
+              pontos: n, visiveis: visibleCount, merge, hover, cull: useCull, rep,
+              fronteiras: !noCountries,
               frames: s.length,
               fpsMedio: +(1000 / mean).toFixed(1),
               medianaMs: +s[Math.floor(s.length / 2)].toFixed(1),
@@ -161,17 +209,34 @@
       });
     }
 
+    // Resumo: mediana das repetições de cada configuração.
+    function summarize(rows) {
+      const groups = {};
+      rows.forEach(r => {
+        const key = `${r.pontos}|merge=${r.merge}|hover=${r.hover}`;
+        (groups[key] = groups[key] || []).push(r);
+      });
+      return Object.values(groups).map(g => ({
+        pontos: g[0].pontos, merge: g[0].merge, hover: g[0].hover, visiveis: g[0].visiveis,
+        repeticoes: g.length,
+        fpsMediano: median(g.map(r => r.fpsMedio)),
+        medianaMsMediana: median(g.map(r => r.medianaMs)),
+        p95MsMediano: median(g.map(r => r.p95Ms)),
+        piorMsMediano: median(g.map(r => r.piorMs))
+      }));
+    }
+
     if (probeN > 0) {
       setTimeout(async () => {
-        if (bench) {
-          // matriz: merge x hover
-          for (const [merge, hover] of [[false, true], [true, true], [false, false], [true, false]]) {
-            await runSample(probeN, merge, hover);
+        const configs = bench
+          ? [[false, true], [true, true], [false, false], [true, false]]
+          : [[useMerge, useHover]];
+        for (const [merge, hover] of configs) {
+          for (let rep = 1; rep <= CONFIG.repeats; rep++) {
+            await runSample(probeN, merge, hover, rep);
           }
-          console.table(window.GLOBE_TELEMETRY);
-        } else {
-          await runSample(probeN, useMerge, !noHover);
         }
+        console.table(summarize(window.GLOBE_TELEMETRY));
       }, 500);
     }
   </script>
