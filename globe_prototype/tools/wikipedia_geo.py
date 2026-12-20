@@ -1,0 +1,188 @@
+# -*- coding: utf-8 -*-
+# globe_prototype/tools/wikipedia_geo.py
+"""
+Extrai coordenadas da tabela geo_tags de um dump da Wikipedia (*-geo_tags.sql.gz).
+
+Cada linha de INSERT traz tuplas (gt_id, gt_page_id, gt_globe, gt_primary, gt_lat, gt_lon,
+gt_dim, gt_type, gt_name, gt_country, gt_region). Só a Terra ('earth') é mantida por padrão.
+Saída: NDJSON com page_id, name, lat, lng, primary, type, country.
+
+Licença do conteúdo: CC BY-SA 4.0 (Wikipédia). Exige atribuição e mesma licença nos derivados.
+
+Uso:
+  python tools/wikipedia_geo.py data/ptwiki-latest-geo_tags.sql.gz saida.ndjson [--limite N] [--todos-globos]
+  python tools/wikipedia_geo.py --teste
+"""
+import argparse
+import gzip
+import json
+import logging
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+COLUNAS = ["gt_id", "gt_page_id", "gt_globe", "gt_primary", "gt_lat", "gt_lon",
+           "gt_dim", "gt_type", "gt_name", "gt_country", "gt_region"]
+LOG_PATH = Path(__file__).resolve().parent / "wikipedia_geo.log"
+RE_VALUES = re.compile(r"INSERT INTO `?geo_tags`? VALUES\s*", re.IGNORECASE)
+
+
+def tuplas(linha: str):
+    """Itera sobre as tuplas (listas de valores Python) de uma linha INSERT.
+    Trata strings entre aspas simples com escape por barra invertida e por aspas dobradas."""
+    m = RE_VALUES.search(linha)
+    if not m:
+        return
+    s = linha[m.end():]
+    i, n = 0, len(s)
+    while i < n:
+        if s[i] != "(":
+            i += 1
+            continue
+        i += 1
+        valores, atual, em_string, tem_valor = [], [], False, False
+        while i < n:
+            c = s[i]
+            if em_string:
+                if c == "\\" and i + 1 < n:
+                    atual.append(s[i + 1]); i += 2; continue
+                if c == "'":
+                    if i + 1 < n and s[i + 1] == "'":
+                        atual.append("'"); i += 2; continue
+                    em_string = False; i += 1; continue
+                atual.append(c); i += 1; continue
+            if c == "'":
+                em_string = True; tem_valor = True; i += 1; continue
+            if c in ",)":
+                bruto = "".join(atual).strip()
+                if tem_valor:
+                    valores.append(bruto)
+                elif bruto.upper() == "NULL" or bruto == "":
+                    valores.append(None)
+                else:
+                    valores.append(float(bruto) if "." in bruto or "e" in bruto.lower() else int(bruto))
+                atual, tem_valor = [], False
+                i += 1
+                if c == ")":
+                    break
+                continue
+            atual.append(c); i += 1
+        yield valores
+
+
+def registro(valores: list) -> dict | None:
+    """Converte uma tupla em registro; devolve None se o número de colunas não bater."""
+    if len(valores) != len(COLUNAS):
+        return None
+    d = dict(zip(COLUNAS, valores))
+    return {
+        "page_id": d["gt_page_id"],
+        "name": d["gt_name"],
+        "lat": d["gt_lat"],
+        "lng": d["gt_lon"],
+        "primary": d["gt_primary"],
+        "type": d["gt_type"],
+        "country": d["gt_country"],
+        "globe": d["gt_globe"],
+    }
+
+
+def coordenada_valida(r: dict) -> bool:
+    return (r["lat"] is not None and r["lng"] is not None
+            and -90 <= r["lat"] <= 90 and -180 <= r["lng"] <= 180)
+
+
+def abrir(caminho: Path):
+    if caminho.suffix == ".gz":
+        return gzip.open(caminho, "rt", encoding="utf-8", errors="replace")
+    return open(caminho, "rt", encoding="utf-8", errors="replace")
+
+
+def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool) -> dict:
+    stats = {"linhas_insert": 0, "tuplas": 0, "gravadas": 0, "outro_globo": 0,
+             "fora_do_intervalo": 0, "colunas_erradas": 0}
+    with abrir(dump) as f, saida.open("w", encoding="utf-8") as out:
+        for linha in f:
+            if not RE_VALUES.search(linha):
+                continue
+            stats["linhas_insert"] += 1
+            for valores in tuplas(linha):
+                stats["tuplas"] += 1
+                if limite is not None and stats["tuplas"] > limite:
+                    return stats
+                r = registro(valores)
+                if r is None:
+                    stats["colunas_erradas"] += 1
+                    continue
+                if r["globe"] != "earth" and not todos_globos:
+                    stats["outro_globo"] += 1
+                    continue
+                if not coordenada_valida(r):
+                    stats["fora_do_intervalo"] += 1
+                    continue
+                out.write(json.dumps(r, ensure_ascii=False) + "\n")
+                stats["gravadas"] += 1
+    return stats
+
+
+def teste() -> int:
+    print("[TESTE] Extrator geo_tags da Wikipedia")
+    erros = 0
+    linhas = [
+        "-- MySQL dump",
+        "LOCK TABLES `geo_tags` WRITE;",
+        "INSERT INTO `geo_tags` VALUES (1,100,'earth',1,-23.55,-46.63,10000,'city','São Paulo',NULL,NULL),"
+        "(2,101,'earth',0,48.85,2.35,NULL,'city','Paris, França (\\'centro\\')','FR',NULL),"
+        "(3,102,'mars',1,10.0,20.0,NULL,'landmark','Cratera Teste',NULL,NULL),"
+        "(4,103,'earth',1,95.0,10.0,NULL,'city','Latitude inválida',NULL,NULL),"
+        "(5,104,'earth',1,-10.5,-60.2,NULL,'city','D''Oeste',NULL,NULL);",
+        "UNLOCK TABLES;",
+    ]
+    tupla_quebrada = "INSERT INTO `geo_tags` VALUES (6,105,'earth',1,1.0);"
+    with tempfile.TemporaryDirectory() as tmp:
+        dump = Path(tmp) / "mini-geo_tags.sql.gz"
+        with gzip.open(dump, "wt", encoding="utf-8") as f:
+            f.write("\n".join(linhas + [tupla_quebrada]) + "\n")
+        saida = Path(tmp) / "saida.ndjson"
+        stats = processar(dump, saida, None, todos_globos=False)
+        esperado = {"linhas_insert": 2, "tuplas": 6, "gravadas": 3, "outro_globo": 1,
+                    "fora_do_intervalo": 1, "colunas_erradas": 1}
+        print(("[OK]" if stats == esperado else "[ER]") + f" contagens: {stats}")
+        erros += stats != esperado
+
+        regs = [json.loads(l) for l in saida.read_text(encoding="utf-8").splitlines()]
+        nomes = [r["name"] for r in regs]
+        ok_escape = "Paris, França ('centro')" in nomes
+        ok_aspas = "D'Oeste" in nomes
+        ok_null = next(r for r in regs if r["name"] == "São Paulo")["country"] is None
+        for nome, ok in [("aspas escapadas com barra", ok_escape),
+                         ("aspas dobradas", ok_aspas),
+                         ("NULL vira None", ok_null)]:
+            print(("[OK] " if ok else "[ER] ") + nome)
+            erros += not ok
+
+    print("[OK] teste concluído sem erros." if erros == 0 else f"[ER] {erros} falha(s).")
+    return erros
+
+
+def main() -> int:
+    if "--teste" in sys.argv:
+        return teste()
+    p = argparse.ArgumentParser(description="Extrai geo_tags de um dump da Wikipedia.")
+    p.add_argument("dump", type=Path)
+    p.add_argument("saida", type=Path)
+    p.add_argument("--limite", type=int, default=None)
+    p.add_argument("--todos-globos", action="store_true")
+    args = p.parse_args()
+    logging.basicConfig(filename=LOG_PATH, level=logging.INFO, encoding="utf-8",
+                        format="%(asctime)s %(levelname)s %(message)s")
+    logging.info("início: dump=%s limite=%s todos_globos=%s", args.dump, args.limite, args.todos_globos)
+    stats = processar(args.dump, args.saida, args.limite, args.todos_globos)
+    logging.info("fim: %s", stats)
+    print(json.dumps(stats, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
