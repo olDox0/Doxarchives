@@ -172,6 +172,7 @@ def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool,
         elif amostra is not None:
             for r in reservatorio:
                 out.write(json.dumps(r, ensure_ascii=False) + "\n")
+        if amostra is not None:
             stats["validas_vistas"] = validas
             stats["gravadas"] = len(reservatorio)
     return stats
@@ -241,9 +242,9 @@ def teste() -> int:
     with tempfile.TemporaryDirectory() as d:
         dump = Path(d) / "t.sql"
         dump.write_text("\n".join(linhas) + "\n", encoding="utf-8")
-        processar(dump, Path(d) / "p.json", None, True, amostra=2, seed=1, formato="pontos")
+        st_p = processar(dump, Path(d) / "p.json", None, True, amostra=2, seed=1, formato="pontos")
         pts = json.loads((Path(d) / "p.json").read_text(encoding="utf-8"))
-        ok_pts = (len(pts) == 2 and set(pts[0]) == {"lat", "lng", "label", "kind"}
+        ok_pts = (st_p["gravadas"] == 2 and len(pts) == 2 and set(pts[0]) == {"lat", "lng", "label", "kind"}
                   and all(-90 <= q["lat"] <= 90 and -180 <= q["lng"] <= 180 for q in pts))
         print(("[OK] " if ok_pts else "[ER] ") + "formato de pontos para globo/mapa")
         erros += not ok_pts
