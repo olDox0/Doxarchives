@@ -24,3 +24,12 @@ Status: aberta.
 Descrição: `core.autocrlf=true` converteu LF para CRLF em `libs/globe.gl.min.js` no checkout do Windows (+35 bytes), quebrando o hash do manifesto.
 Evidências: `certutil` mostrou hash diferente; `git ls-files --eol` mostrou `w/lf` após a correção.
 Status: resolvida com `.gitattributes` (commit `39399f6`). Manter o registro para referência.
+
+---
+
+2026.12.20 - globe_prototype/projecao.html - RESOLVIDO: linhas horizontais atravessando o mapa plano.
+Descrição: polígonos que cruzam o antimeridiano (Rússia, Fiji, Antártida) eram desenhados ligando +180° a -180°, gerando linhas retas. Corrigido com desenrolamento das longitudes de cada anel (`unwrapRing`), com auto-teste no console.
+Evidências: captura de tela antes e depois, validada pelo usuário no Amaranth; console com `[OK]` nos cinco testes.
+Pendência aberta: a Mercator limita a latitude a ±85°, então a Antártida fica cortada nessa projeção. Decisão de design, não bug.
+Desempenho: mapa plano fluido no Amaranth (zoom e arrasto), com caminhos pré-calculados por projeção (`Path2D`).
+Status: resolvida.
