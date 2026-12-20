@@ -5,6 +5,7 @@ Protótipo isolado para testar visualização de pontos em globo, com estética 
 ## Conteúdo
 - `libs/globe.gl.min.js`: globe.gl 2.33.0 (MIT), autocontido (inclui three.js). Licença em `libs/globe.gl.LICENSE`.
 - `index.html`: página de teste. Carrega `data/sample_points.json` e aplica o objeto `CONFIG`.
+- `data/countries-110m.geo.json`: fronteiras de países (world-atlas 2.0.2, ISC/public domain, escala 110m), convertidas para GeoJSON. Licença em `data/world-atlas.LICENSE`.
 - `data/sample_points.json`: 3 pontos de exemplo. `kind` marca coordenada direta ou aproximada.
 
 ## Como testar
@@ -15,7 +16,9 @@ Abra http://localhost:8000
 ## Calibração (pontos de partida)
 - `pointRadius`, `pointAltitude`: legibilidade dos pontos.
 - `autoRotateSpeed`: 0 para desligar.
-- `pixelRatioCap`: 1 para priorizar desempenho.
+- `pixelRatioCap`: 0.75 (padrão atual) reduz pixels e custo de GPU.
+- `antialias`: false (padrão atual) reduz custo de renderização.
+- `countryBorder`: cor da borda dos países (branca por padrão).
 - Escala de pontos: testar com 1k, 5k e 20k pontos e medir FPS no navegador.
 
 ## Pendências para a integração

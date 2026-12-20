@@ -31,21 +31,35 @@
       pointAltitude: 0.01,
       color: '#33ff66',
       autoRotateSpeed: 0.3,   // 0 desliga a rotação
-      pixelRatioCap: 1        // reduz custo de GPU em telas de alta densidade
+      pixelRatioCap: 0.75,    // menor = menos pixels = menos custo e menos banda na rede local
+      antialias: false,       // desligado para reduzir custo de renderização
+      countriesUrl: 'data/countries-110m.geo.json',
+      countryFill: 'rgba(51,255,102,0.06)',
+      countryBorder: '#ffffff',
+      countryAltitude: 0.005
     };
 
     const el = document.getElementById('globe');
-    const globe = Globe()(el)
+    const globe = Globe({ rendererConfig: { antialias: CONFIG.antialias } })(el)
       .globeImageUrl(null)
       .backgroundColor('rgba(0,0,0,0)')
       .showAtmosphere(false)
       .pointAltitude(CONFIG.pointAltitude)
       .pointRadius(CONFIG.pointRadius)
-      .pointColor(() => CONFIG.color);
+      .pointColor(() => CONFIG.color)
+      .polygonCapColor(() => CONFIG.countryFill)
+      .polygonSideColor(() => 'rgba(0,0,0,0)')
+      .polygonStrokeColor(() => CONFIG.countryBorder)
+      .polygonAltitude(CONFIG.countryAltitude);
 
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.pixelRatioCap));
     globe.controls().autoRotate = CONFIG.autoRotateSpeed > 0;
     globe.controls().autoRotateSpeed = CONFIG.autoRotateSpeed;
+
+    fetch(CONFIG.countriesUrl)
+      .then(r => r.json())
+      .then(geo => globe.polygonsData(geo.features))
+      .catch(err => console.warn('países não carregados:', err.message));
 
     fetch(CONFIG.dataUrl)
       .then(r => r.json())
