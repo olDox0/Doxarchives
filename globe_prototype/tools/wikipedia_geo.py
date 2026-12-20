@@ -24,6 +24,9 @@ from pathlib import Path
 
 COLUNAS = ["gt_id", "gt_page_id", "gt_globe", "gt_primary", "gt_lat", "gt_lon",
            "gt_dim", "gt_type", "gt_name", "gt_country", "gt_region"]
+# schema atual do GeoData traz duas colunas extras no fim (gt_lat_int, gt_lon_int); são ignoradas.
+COLUNAS_EXTRAS = ["gt_lat_int", "gt_lon_int"]
+TAMANHOS_VALIDOS = (len(COLUNAS), len(COLUNAS) + len(COLUNAS_EXTRAS))
 LOG_PATH = Path(__file__).resolve().parent / "wikipedia_geo.log"
 RE_VALUES = re.compile(r"INSERT INTO `?geo_tags`? VALUES\s*", re.IGNORECASE)
 
@@ -70,9 +73,9 @@ def tuplas(linha: str):
 
 def registro(valores: list) -> dict | None:
     """Converte uma tupla em registro; devolve None se o número de colunas não bater."""
-    if len(valores) != len(COLUNAS):
+    if len(valores) not in TAMANHOS_VALIDOS:
         return None
-    d = dict(zip(COLUNAS, valores))
+    d = dict(zip(COLUNAS, valores))  # colunas extras (índices 11 e 12) não são usadas
     return {
         "page_id": d["gt_page_id"],
         "name": d["gt_name"],
@@ -146,7 +149,8 @@ def teste() -> int:
         "UNLOCK TABLES;",
         "INSERT INTO `geo_tags` VALUES",
         "(7,106,'earth',1,40.7,-74.0,NULL,'city','Nova York',NULL,NULL),",
-        "(8,107,'earth',1,-33.9,151.2,NULL,'city','Sydney',NULL,NULL);",
+        "(8,107,'earth',1,-33.9,151.2,NULL,'city','Sydney',NULL,NULL),",
+        "(9,108,'earth',0,-9.29305556,-61.80638889,20000,'landmark','',NULL,NULL,NULL,NULL);",
     ]
     tupla_quebrada = "INSERT INTO `geo_tags` VALUES (6,105,'earth',1,1.0);"
     with tempfile.TemporaryDirectory() as tmp:
@@ -155,7 +159,7 @@ def teste() -> int:
             f.write("\n".join(linhas + [tupla_quebrada]) + "\n")
         saida = Path(tmp) / "saida.ndjson"
         stats = processar(dump, saida, None, todos_globos=False)
-        esperado = {"linhas_insert": 3, "tuplas": 8, "gravadas": 5, "outro_globo": 1,
+        esperado = {"linhas_insert": 3, "tuplas": 9, "gravadas": 6, "outro_globo": 1,
                     "fora_do_intervalo": 1, "colunas_erradas": 1}
         print(("[OK]" if stats == esperado else "[ER]") + f" contagens: {stats}")
         erros += stats != esperado
@@ -164,7 +168,7 @@ def teste() -> int:
         nomes = [r["name"] for r in regs]
         ok_escape = "Paris, França ('centro')" in nomes
         ok_aspas = "D'Oeste" in nomes
-        ok_multi = {"Nova York", "Sydney"} <= set(nomes)
+        ok_multi = {"Nova York", "Sydney", ""} <= set(nomes)
         print(("[OK] " if ok_multi else "[ER] ") + "INSERT com tuplas em linhas seguintes")
         erros += not ok_multi
         ok_null = next(r for r in regs if r["name"] == "São Paulo")["country"] is None
