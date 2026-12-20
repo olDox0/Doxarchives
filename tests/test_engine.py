@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """Módulo test_engine.py gerado pelo Motor Blitz (Thoth)."""
 
-class TestZIMEngine:
-    """Orquestrador principal do silo."""
+class ZIMEngineTestDraft:
+    """Rascunho de testes do orquestrador; ainda não implementado."""
 
     def __init__(self):
         """Inicializa os recursos e conecta ao Hades."""
