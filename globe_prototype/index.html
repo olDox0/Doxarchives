@@ -9,13 +9,7 @@
     :root { --fg: #33ff66; --bg: #030a05; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: monospace; overflow: hidden; }
     #globe { position: absolute; inset: 0; }
-    /* scanlines + vinheta: só CSS, sem pós-processamento no WebGL */
-    body::after {
-      content: ""; position: fixed; inset: 0; pointer-events: none;
-      background:
-        repeating-linear-gradient(to bottom, rgba(0,0,0,0.0) 0 2px, rgba(0,0,0,0.25) 2px 3px),
-        radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.7) 100%);
-    }
+    #pontos2d { position: absolute; inset: 0; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -29,6 +23,7 @@
       // fronteiras: world-atlas 2.0.2 (ISC), github.com/topojson/world-atlas
       countriesUrl: 'data/countries-110m.geo.json',
       pointRadius: 0.25,
+      pointRadiusPx: 2,       // raio dos pontos 2D, em pixels de tela
       pointAltitude: 0.01,
       color: '#33ff66',
       autoRotateSpeed: 0,     // 0 = sem rotação
@@ -121,26 +116,57 @@
       return 2 * Math.asin(Math.min(1, Math.sqrt(a))) / r;
     }
 
-    // Um ponto é visível se está a menos de 90° (mais a folga) do centro da câmera.
-    function applyCulling() {
-      if (!useCull || allPoints.length === 0) {
-        globe.pointsData(allPoints);
-        visibleCount = allPoints.length;
-        return;
-      }
-      const c = globe.pointOfView();
-      const limit = 90 + CONFIG.cullMarginDeg;
-      const visible = allPoints.filter(p => angularDeg(c.lat, c.lng, p.lat, p.lng) <= limit);
-      visibleCount = visible.length;
-      globe.pointsData(visible);
+    // Pontos em 2D: um canvas sobreposto ao globo, desenhando só o hemisfério visível.
+    // Não há mais geometria 3D para os pontos (pointsData vazio).
+    const overlay = document.createElement('canvas');
+    overlay.id = 'pontos2d';
+    document.getElementById('globe').appendChild(overlay);
+    const octx = overlay.getContext('2d');
+    let overlayPendente = false;
+
+    function agendarOverlay() {
+      if (overlayPendente) return;
+      overlayPendente = true;
+      requestAnimationFrame(() => { overlayPendente = false; desenharPontos(); });
     }
 
-    // Reaplica o recorte ao mover a câmera, no máximo a cada 200 ms.
-    let cullTimer = null;
-    globe.controls().addEventListener('change', () => {
-      if (!useCull || cullTimer) return;
-      cullTimer = setTimeout(() => { cullTimer = null; applyCulling(); }, 200);
-    });
+    function ajustarOverlay() {
+      const r = Math.min(window.devicePixelRatio || 1, CONFIG.pixelRatioCap);
+      const w = window.innerWidth, h = window.innerHeight;
+      overlay.width = Math.round(w * r);
+      overlay.height = Math.round(h * r);
+      overlay.style.width = w + 'px';
+      overlay.style.height = h + 'px';
+      octx.setTransform(overlay.width / w, 0, 0, overlay.height / h, 0, 0);
+      agendarOverlay();
+    }
+
+    function desenharPontos() {
+      octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      visibleCount = 0;
+      if (allPoints.length === 0) return;
+      const c = globe.pointOfView();
+      octx.fillStyle = CONFIG.color;
+      octx.beginPath();
+      for (const p of allPoints) {
+        if (angularDeg(c.lat, c.lng, p.lat, p.lng) > 90) continue; // lado de trás do globo
+        const q = globe.getScreenCoords(p.lat, p.lng, 0);
+        if (q.x < -10 || q.y < -10 || q.x > window.innerWidth + 10 || q.y > window.innerHeight + 10) continue;
+        octx.moveTo(q.x + CONFIG.pointRadiusPx, q.y);
+        octx.arc(q.x, q.y, CONFIG.pointRadiusPx, 0, Math.PI * 2);
+        visibleCount++;
+      }
+      octx.fill();
+    }
+
+    function applyCulling() {
+      globe.pointsData([]);
+      agendarOverlay();
+    }
+
+    window.addEventListener('resize', ajustarOverlay);
+    globe.controls().addEventListener('change', agendarOverlay);
+    ajustarOverlay();
 
     if (!probeN) {
       fetch(params.get('dados') === 'ptwiki' ? 'data/ptwiki_amostra.json' : CONFIG.dataUrl)
