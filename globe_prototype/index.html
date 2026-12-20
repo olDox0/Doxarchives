@@ -9,11 +9,14 @@
     :root { --fg: #33ff66; --bg: #030a05; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: monospace; overflow: hidden; }
     #globe { position: absolute; inset: 0; }
+    a.nav { position: fixed; top: 8px; right: 12px; z-index: 3; color: var(--fg); border: 1px solid var(--fg); font-family: monospace; padding: 4px 8px; text-decoration: none; }
+    a.nav:hover { background: var(--fg); color: var(--bg); }
     #pontos2d { position: absolute; inset: 0; pointer-events: none; }
   </style>
 </head>
 <body>
   <div id="globe"></div>
+  <a id="ir-mapa" class="nav" href="projecao.html">mapa plano</a>
   <!-- globe.gl 2.33.0 (MIT), github.com/vasturiano/globe.gl. Local, sem CDN. Ver thirdparty.toml. -->
   <script src="libs/globe.gl.min.js"></script>
   <script>
@@ -167,6 +170,9 @@
     window.addEventListener('resize', ajustarOverlay);
     globe.controls().addEventListener('change', agendarOverlay);
     ajustarOverlay();
+
+    // Link para o mapa plano, mantendo a fonte de dados escolhida.
+    document.getElementById('ir-mapa').href = 'projecao.html' + (params.get('dados') ? `?dados=${encodeURIComponent(params.get('dados'))}` : '');
 
     if (!probeN) {
       fetch(params.get('dados') === 'ptwiki' ? 'data/ptwiki_amostra.json' : CONFIG.dataUrl)

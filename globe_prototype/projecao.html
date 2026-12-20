@@ -8,10 +8,12 @@
   <style>
     :root { --fg: #33ff66; --bg: #030a05; }
     html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: monospace; }
-    #controls { padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    #controls { position: fixed; top: 0; left: 0; z-index: 2; padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     button { background: none; color: var(--fg); border: 1px solid var(--fg); font-family: monospace; padding: 4px 8px; cursor: pointer; }
     button.on { background: var(--fg); color: var(--bg); }
-    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+    a.btn { color: var(--fg); border: 1px solid var(--fg); font-family: monospace; padding: 4px 8px; text-decoration: none; }
+    a.btn:hover { background: var(--fg); color: var(--bg); }
+    canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: grab; }
     canvas.dragging { cursor: grabbing; }
   </style>
 </head>
@@ -20,6 +22,8 @@
     <button id="eq" class="on">equirretangular</button>
     <button id="merc">mercator</button>
     <button id="reset">reset</button>
+    <a id="ir-globo" class="btn" href="index.html">globo</a>
+    <a id="ir-brasil" class="btn" href="projecao.html">brasil</a>
     <span id="info">roda: zoom · arrastar: mover · duplo clique: reset</span>
   </div>
   <canvas id="c" width="1080" height="540"></canvas>
@@ -123,6 +127,21 @@
     let countries = null;
     let basePath = null;          // Path2D dos países na projeção atual (calculado uma vez)
     const view = { scale: 1, ox: 0, oy: 0 };
+    // Ajuste à tela: o mapa (W x H) cabe inteiro no canvas, centrado. view.scale é relativo a esse ajuste.
+    const fit = { s: 1, dx: 0, dy: 0 };
+    let DPR = 1;
+    function vista() {
+      return { k: view.scale * fit.s, ox: view.ox + fit.dx, oy: view.oy + fit.dy };
+    }
+    function ajustarTela() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(window.innerWidth * DPR);
+      canvas.height = Math.round(window.innerHeight * DPR);
+      fit.s = Math.min(canvas.width / W, canvas.height / H);
+      fit.dx = (canvas.width - W * fit.s) / 2;
+      fit.dy = (canvas.height - H * fit.s) / 2;
+      draw();
+    }
 
     // Constrói o caminho dos países uma vez por projeção: o desenho por frame só reaproveita isso.
     function buildPath() {
@@ -159,25 +178,26 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Aplica zoom e deslocamento da vista (em unidades do mapa).
-      ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+      ctx.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
 
+      const v = vista();
       if (basePath) {
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 0.8 / view.scale;
+        ctx.lineWidth = 0.8 / v.k;
         ctx.stroke(basePath);
       }
       if (pointsCache) {
         // Um caminho e um fill por cor, em coordenadas de tela: raio fixo de 4 px.
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        const s = view.scale, ox = view.ox, oy = view.oy;
+        const s = v.k, ox = v.ox, oy = v.oy, r = 4 * DPR;
         for (const approx of [false, true]) {
           ctx.fillStyle = approx ? '#1a8a3a' : '#33ff66';
           ctx.beginPath();
           for (const p of pointsCache) {
             if (p.approx !== approx) continue;
             const x = p.x * s + ox, y = p.y * s + oy;
-            ctx.moveTo(x + 4, y);
-            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.moveTo(x + r, y);
+            ctx.arc(x, y, r, 0, Math.PI * 2);
           }
           ctx.fill();
         }
@@ -213,16 +233,18 @@
       const rect = canvas.getBoundingClientRect();
       const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
       const px = (ev.clientX - rect.left) * sx, py = (ev.clientY - rect.top) * sy;
-      return { x: (px - view.ox) / view.scale, y: (py - view.oy) / view.scale, px, py };
+      const v = vista();
+      return { x: (px - v.ox) / v.k, y: (py - v.oy) / v.k, px, py };
     }
     canvas.addEventListener('wheel', ev => {
       ev.preventDefault();
       const m = toMapCoords(ev);
       const factor = ev.deltaY < 0 ? 1.2 : 1 / 1.2;
       const next = Math.max(1, Math.min(ESCALA_MAX, view.scale * factor));
-      // zoom centrado no cursor
-      view.ox = m.px - m.x * next;
-      view.oy = m.py - m.y * next;
+      // zoom centrado no cursor (k = escala final em pixels do canvas)
+      const k = next * fit.s;
+      view.ox = m.px - fit.dx - m.x * k;
+      view.oy = m.py - fit.dy - m.y * k;
       view.scale = next;
       draw();
     }, { passive: false });
@@ -276,9 +298,9 @@
         })));
       });
       const s = 0.92 * Math.min(canvas.width / (x1 - x0), canvas.height / (y1 - y0));
-      view.scale = s;
-      view.ox = canvas.width / 2 - s * (x0 + x1) / 2;
-      view.oy = canvas.height / 2 - s * (y0 + y1) / 2;
+      view.scale = s / fit.s;
+      view.ox = canvas.width / 2 - s * (x0 + x1) / 2 - fit.dx;
+      view.oy = canvas.height / 2 - s * (y0 + y1) / 2 - fit.dy;
     }
 
     // Ponto dentro do anel externo (ray casting, coordenadas lng/lat).
@@ -332,6 +354,17 @@
       document.getElementById('info').textContent = uf ? `UF: ${uf} · ${contagemUF[uf] || 0} pontos` : '';
     });
 
+    // Links entre as telas, mantendo a fonte de dados escolhida.
+    const dadosAtuais = new URLSearchParams(location.search).get('dados');
+    const sufixoDados = dadosAtuais ? `&dados=${encodeURIComponent(dadosAtuais)}` : '';
+    document.getElementById('ir-globo').href = 'index.html' + (dadosAtuais ? `?dados=${encodeURIComponent(dadosAtuais)}` : '');
+    document.getElementById('ir-brasil').href = mapaBR
+      ? `projecao.html${dadosAtuais ? `?dados=${encodeURIComponent(dadosAtuais)}` : ''}`
+      : `projecao.html?mapa=br${sufixoDados}`;
+    document.getElementById('ir-brasil').textContent = mapaBR ? 'mundo' : 'brasil';
+
+    window.addEventListener('resize', ajustarTela);
+    ajustarTela();
     autoTeste();
     fetch(mapaBR ? 'data/br_ufs.geojson' : 'data/countries-110m.geo.json').then(r => r.json()).then(geo => {
       countries = geo;
