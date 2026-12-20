@@ -1,9 +1,9 @@
 # test_pipeline.py
-from src.houses.thoth_engine.extractor import ZIMExtractor
-from src.houses.thoth_engine.indexer import HadesIndexer
-from utils.doxcolors import Fore, Style
 
 def main():
+    from src.houses.thoth_engine.extractor import ZIMExtractor
+    from src.houses.thoth_engine.indexer import HadesIndexer
+    from utils.doxcolors import Fore, Style
     print(f"{Fore.CYAN}🚀 Iniciando Pipeline Híbrido Thoth...{Style.RESET_ALL}")
 
     # Aponte para o ZIM que você copiou
