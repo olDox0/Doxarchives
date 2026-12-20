@@ -116,3 +116,4 @@ data/logs/typhon_heartbeats.jsonl
 !requirements.txt
 !PipelineHelp.txt
 !*.dox
+globe_prototype/data/ 
