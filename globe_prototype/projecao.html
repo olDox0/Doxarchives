@@ -8,24 +8,26 @@
   <style>
     :root { --fg: #33ff66; --bg: #030a05; }
     html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: monospace; }
-    #controls { padding: 8px 12px; font-size: 13px; }
+    #controls { padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     button { background: none; color: var(--fg); border: 1px solid var(--fg); font-family: monospace; padding: 4px 8px; cursor: pointer; }
     button.on { background: var(--fg); color: var(--bg); }
-    canvas { display: block; width: 100%; height: auto; }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
   </style>
 </head>
 <body>
   <div id="controls">
     <button id="eq" class="on">equirretangular</button>
     <button id="merc">mercator</button>
-    <span id="info"></span>
+    <button id="reset">reset</button>
+    <span id="info">roda: zoom · arrastar: mover · duplo clique: reset</span>
   </div>
   <canvas id="c" width="1080" height="540"></canvas>
   <script>
-    // Projeções: recebem latitude e longitude em graus, devolvem x e y em pixels do canvas.
+    // Projeções: latitude e longitude em graus -> x, y em unidades do mapa (W x H).
     const W = 1080, H = 540;
     const PROJ = {
-      // Equirretangular: linear em lat/lng. Simples, sem distorção de forma na conta, mas distorce área nos polos.
+      // Equirretangular: linear em lat/lng. Simples, sem conta extra, distorce áreas nos polos.
       equirect(lat, lng) {
         return { x: (lng + 180) / 360 * W, y: (90 - lat) / 180 * H };
       },
@@ -51,70 +53,158 @@
       out.push(['mercator equador', Math.abs(m0.y - H / 2) < 1e-9]);
       const mn = PROJ.mercator(60, 0), ms = PROJ.mercator(-60, 0);
       out.push(['mercator simétrica', Math.abs((H / 2 - mn.y) - (ms.y - H / 2)) < 1e-6]);
+      // Desenrolar longitudes não pode criar saltos maiores que 180°.
+      const unwrapped = unwrapRing([[170, 0], [-170, 0], [-175, 1]]);
+      out.push(['unwrap continua após antimeridiano', Math.abs(unwrapped[1][0] - 190) < 1e-9]);
       const fail = out.filter(([, ok]) => !ok);
       out.forEach(([nome, ok]) => console.info(ok ? `[OK] ${nome}` : `[ER] ${nome}`));
       if (fail.length) console.error(`[ER] ${fail.length} teste(s) de projeção falharam`);
       return fail.length === 0;
     }
 
+    // Desenrola as longitudes de um anel: se o salto entre dois pontos passa de 180°,
+    // soma ou subtrai 360° para manter a forma contínua. Evita a linha que atravessa o mapa.
+    function unwrapRing(ring) {
+      const out = [];
+      let shift = 0, prev = null;
+      ring.forEach(([lng, lat]) => {
+        if (prev !== null) {
+          const d = lng - prev;
+          if (d > 180) shift -= 360;
+          else if (d < -180) shift += 360;
+        }
+        prev = lng;
+        out.push([lng + shift, lat]);
+      });
+      return out;
+    }
+
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     let current = 'equirect';
     let countries = null;
+    let basePath = null;          // Path2D dos países na projeção atual (calculado uma vez)
+    const view = { scale: 1, ox: 0, oy: 0 };
 
-    // Desenha um anel de polígono; ignora os que cruzam o antimeridiano (limitação conhecida).
-    function drawRing(ring, proj) {
-      ctx.beginPath();
-      ring.forEach(([lng, lat], i) => {
-        const p = proj(lat, lng);
-        i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+    // Constrói o caminho dos países uma vez por projeção: o desenho por frame só reaproveita isso.
+    function buildPath() {
+      basePath = new Path2D();
+      if (!countries) return;
+      const proj = PROJ[current];
+      countries.features.forEach(f => {
+        const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+        polys.forEach(rings => rings.forEach(ring => {
+          const r = unwrapRing(ring);
+          r.forEach(([lng, lat], i) => {
+            const p = proj(lat, lng);
+            i === 0 ? basePath.moveTo(p.x, p.y) : basePath.lineTo(p.x, p.y);
+          });
+          basePath.closePath();
+        }));
       });
-      ctx.closePath();
     }
+
+    let pointsCache = null;
 
     function draw() {
       const proj = PROJ[current];
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#030a05';
-      ctx.fillRect(0, 0, W, H);
-      if (countries) {
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Aplica zoom e deslocamento da vista (em unidades do mapa).
+      ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+
+      if (basePath) {
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 0.8;
-        countries.features.forEach(f => {
-          const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-          polys.forEach(rings => rings.forEach(ring => {
-            drawRing(ring, proj);
-            ctx.stroke();
-          }));
-        });
+        ctx.lineWidth = 0.8 / view.scale;
+        ctx.stroke(basePath);
       }
-      // Pontos de exemplo, na mesma projeção.
-      fetch('data/sample_points.json').then(r => r.json()).then(pts => {
-        pts.forEach(p => {
-          const q = proj(p.lat, p.lng);
-          ctx.fillStyle = p.kind === 'approx' ? '#1a8a3a' : '#33ff66';
+      if (pointsCache) {
+        pointsCache.forEach(({ x, y, approx }) => {
+          ctx.fillStyle = approx ? '#1a8a3a' : '#33ff66';
           ctx.beginPath();
-          ctx.arc(q.x, q.y, 4, 0, Math.PI * 2);
+          ctx.arc(x, y, 4 / view.scale, 0, Math.PI * 2);
           ctx.fill();
         });
-      });
-      document.getElementById('info').textContent = current;
+      }
     }
 
+    function rebuildPoints(pts) {
+      const proj = PROJ[current];
+      pointsCache = pts.map(p => {
+        const q = proj(p.lat, p.lng);
+        return { x: q.x, y: q.y, approx: p.kind === 'approx' };
+      });
+    }
+
+    let samplePoints = [];
     function setProj(name) {
       current = name;
       document.getElementById('eq').classList.toggle('on', name === 'equirect');
       document.getElementById('merc').classList.toggle('on', name === 'mercator');
+      buildPath();
+      rebuildPoints(samplePoints);
       draw();
     }
+
+    // ---- Navegação: zoom com a roda, arrasto para mover, duplo clique para reset ----
+    function resetView() {
+      view.scale = 1; view.ox = 0; view.oy = 0;
+      draw();
+    }
+    // Converte coordenadas do evento (pixels da tela) para unidades do mapa.
+    function toMapCoords(ev) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+      const px = (ev.clientX - rect.left) * sx, py = (ev.clientY - rect.top) * sy;
+      return { x: (px - view.ox) / view.scale, y: (py - view.oy) / view.scale, px, py };
+    }
+    canvas.addEventListener('wheel', ev => {
+      ev.preventDefault();
+      const m = toMapCoords(ev);
+      const factor = ev.deltaY < 0 ? 1.2 : 1 / 1.2;
+      const next = Math.max(1, Math.min(8, view.scale * factor));
+      // zoom centrado no cursor
+      view.ox = m.px - m.x * next;
+      view.oy = m.py - m.y * next;
+      view.scale = next;
+      draw();
+    }, { passive: false });
+
+    let drag = null;
+    canvas.addEventListener('pointerdown', ev => {
+      drag = { x: ev.clientX, y: ev.clientY, ox: view.ox, oy: view.oy };
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(ev.pointerId);
+    });
+    canvas.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+      view.ox = drag.ox + (ev.clientX - drag.x) * sx;
+      view.oy = drag.oy + (ev.clientY - drag.y) * sy;
+      draw();
+    });
+    const endDrag = () => { drag = null; canvas.classList.remove('dragging'); };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('dblclick', resetView);
+
     document.getElementById('eq').onclick = () => setProj('equirect');
     document.getElementById('merc').onclick = () => setProj('mercator');
+    document.getElementById('reset').onclick = resetView;
 
     autoTeste();
     fetch('data/countries-110m.geo.json').then(r => r.json()).then(geo => {
       countries = geo;
+      setProj(current);
+    });
+    fetch('data/sample_points.json').then(r => r.json()).then(pts => {
+      samplePoints = pts;
+      rebuildPoints(pts);
       draw();
     });
-    draw();
   </script>
 </body>
 </html>
