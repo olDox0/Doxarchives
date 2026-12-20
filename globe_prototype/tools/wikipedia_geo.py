@@ -31,10 +31,7 @@ RE_VALUES = re.compile(r"INSERT INTO `?geo_tags`? VALUES\s*", re.IGNORECASE)
 def tuplas(linha: str):
     """Itera sobre as tuplas (listas de valores Python) de uma linha INSERT.
     Trata strings entre aspas simples com escape por barra invertida e por aspas dobradas."""
-    m = RE_VALUES.search(linha)
-    if not m:
-        return
-    s = linha[m.end():]
+    s = linha
     i, n = 0, len(s)
     while i < n:
         if s[i] != "(":
@@ -103,11 +100,20 @@ def processar(dump: Path, saida: Path, limite: int | None, todos_globos: bool) -
     stats = {"linhas_insert": 0, "tuplas": 0, "gravadas": 0, "outro_globo": 0,
              "fora_do_intervalo": 0, "colunas_erradas": 0}
     with abrir(dump) as f, saida.open("w", encoding="utf-8") as out:
+        dentro = False  # o cabeçalho INSERT pode estar sozinho numa linha, com as tuplas nas seguintes
         for linha in f:
-            if not RE_VALUES.search(linha):
+            m = RE_VALUES.search(linha)
+            if m:
+                stats["linhas_insert"] += 1
+                dentro = True
+                trecho = linha[m.end():]
+            elif dentro:
+                trecho = linha
+            else:
                 continue
-            stats["linhas_insert"] += 1
-            for valores in tuplas(linha):
+            if trecho.rstrip().endswith(";"):
+                dentro = False
+            for valores in tuplas(trecho):
                 stats["tuplas"] += 1
                 if limite is not None and stats["tuplas"] > limite:
                     return stats
@@ -138,6 +144,9 @@ def teste() -> int:
         "(4,103,'earth',1,95.0,10.0,NULL,'city','Latitude inválida',NULL,NULL),"
         "(5,104,'earth',1,-10.5,-60.2,NULL,'city','D''Oeste',NULL,NULL);",
         "UNLOCK TABLES;",
+        "INSERT INTO `geo_tags` VALUES",
+        "(7,106,'earth',1,40.7,-74.0,NULL,'city','Nova York',NULL,NULL),",
+        "(8,107,'earth',1,-33.9,151.2,NULL,'city','Sydney',NULL,NULL);",
     ]
     tupla_quebrada = "INSERT INTO `geo_tags` VALUES (6,105,'earth',1,1.0);"
     with tempfile.TemporaryDirectory() as tmp:
@@ -146,7 +155,7 @@ def teste() -> int:
             f.write("\n".join(linhas + [tupla_quebrada]) + "\n")
         saida = Path(tmp) / "saida.ndjson"
         stats = processar(dump, saida, None, todos_globos=False)
-        esperado = {"linhas_insert": 2, "tuplas": 6, "gravadas": 3, "outro_globo": 1,
+        esperado = {"linhas_insert": 3, "tuplas": 8, "gravadas": 5, "outro_globo": 1,
                     "fora_do_intervalo": 1, "colunas_erradas": 1}
         print(("[OK]" if stats == esperado else "[ER]") + f" contagens: {stats}")
         erros += stats != esperado
@@ -155,6 +164,9 @@ def teste() -> int:
         nomes = [r["name"] for r in regs]
         ok_escape = "Paris, França ('centro')" in nomes
         ok_aspas = "D'Oeste" in nomes
+        ok_multi = {"Nova York", "Sydney"} <= set(nomes)
+        print(("[OK] " if ok_multi else "[ER] ") + "INSERT com tuplas em linhas seguintes")
+        erros += not ok_multi
         ok_null = next(r for r in regs if r["name"] == "São Paulo")["country"] is None
         for nome, ok in [("aspas escapadas com barra", ok_escape),
                          ("aspas dobradas", ok_aspas),
