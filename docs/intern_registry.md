@@ -33,3 +33,11 @@ Evidências: captura de tela antes e depois, validada pelo usuário no Amaranth;
 Pendência aberta: a Mercator limita a latitude a ±85°, então a Antártida fica cortada nessa projeção. Decisão de design, não bug.
 Desempenho: mapa plano fluido no Amaranth (zoom e arrasto), com caminhos pré-calculados por projeção (`Path2D`).
 Status: resolvida.
+
+---
+
+2026.12.20 - globe_prototype - MEDIÇÃO: desempenho do globo em duas máquinas (bench `?bench=1&probe=N`, mediana de 3 repetições).
+Descrição: sem `pointsMerge`, o desempenho cai para 14 a 26 FPS em 5 mil e 10 mil pontos, nas duas máquinas. Com merge, o globo fica próximo de 60 FPS no bluebaby até 10 mil pontos. No notebook anterior (Thoth), com merge, 5 mil pontos davam cerca de 18 FPS e 10 mil, cerca de 46 a 58 FPS. Hover não mostrou custo consistente: no bluebaby, com merge, a versão com hover foi igual ou melhor, e no notebook os resultados se contradisseram. Mantido hover desligado por padrão até medir no Amaranth.
+Evidências: tabelas `console.table` das medições `?bench=1&probe=5000` e `?bench=1&probe=10000` nos dois computadores, em 19 e 20/12/2026.
+Pendências: medir o mesmo bench no Amaranth (ambiente limitado, referência de produção); decidir o limite de pontos por ambiente; revisar o caso do hover.
+Status: aberta, com foco em coordenadas. Desempenho fica em espera porque o mapa plano já está fluido no Amaranth.
