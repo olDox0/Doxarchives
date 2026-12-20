@@ -12,6 +12,7 @@ dependencies = [
 
 [project.scripts]
 thotharch = "thoth_cli:cli"
+thoth = "thoth_cli:cli"
 
 [build-system]
 requires = ["setuptools>=61.0"]
