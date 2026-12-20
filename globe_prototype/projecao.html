@@ -177,10 +177,10 @@
       ctx.fillStyle = '#030a05';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Aplica zoom e deslocamento da vista (em unidades do mapa).
+      // Aplica zoom e ajuste à tela (vista() junta a escala relativa e o centro).
+      const v = vista();
       ctx.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
 
-      const v = vista();
       if (basePath) {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 0.8 / v.k;

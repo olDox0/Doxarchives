@@ -116,3 +116,6 @@ data/logs/typhon_heartbeats.jsonl
 !requirements.txt
 !PipelineHelp.txt
 !*.dox
+data/br_ufs.geojson 
+globe_prototype/data/br_ufs.geojson 
+globe_prototype/data/amostra.ndjson 
