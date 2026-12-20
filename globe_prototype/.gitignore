@@ -1,0 +1,6 @@
+# Dumps grandes de dados: baixados manualmente, não versionados
+data/*.bz2
+data/*.gz
+data/*.sql
+data/*.ndjson
+tools/*.log
