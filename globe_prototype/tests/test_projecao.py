@@ -55,6 +55,19 @@ def servidor():
         cwd=BASE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def abrir_navegador(p):
+    """Usa o Chrome já instalado (sem baixar nada). Se não houver, usa o Chromium do Playwright.
+    Pode ser forçado com a variável BROWSER_CHANNEL (ex.: chrome, msedge, ou vazio para o Playwright)."""
+    import os
+    canal = os.environ.get("BROWSER_CHANNEL", "chrome")
+    if canal:
+        try:
+            return p.chromium.launch(channel=canal)
+        except Exception as e:
+            log("INFO", f"canal '{canal}' indisponível ({type(e).__name__}); usando o Chromium do Playwright")
+    return p.chromium.launch()
+
+
 def teste_navegador() -> int:
     from playwright.sync_api import sync_playwright
     erros = 0
@@ -62,7 +75,7 @@ def teste_navegador() -> int:
     time.sleep(1)
     try:
         with sync_playwright() as p:
-            navegador = p.chromium.launch()
+            navegador = abrir_navegador(p)
             pagina = navegador.new_page(viewport={"width": 1100, "height": 700})
             pagina.goto(f"http://127.0.0.1:{PORTA}/projecao.html")
             pagina.wait_for_function("typeof basePath !== 'undefined' && basePath !== null")
