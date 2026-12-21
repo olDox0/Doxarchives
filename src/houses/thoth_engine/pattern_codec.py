@@ -88,45 +88,6 @@ def decompress(blob, dctx, store=_STORE_UNSET):
         return active_store.decode(encoded)
 
     return dctx.decompress(payload).decode("utf-8", errors="ignore")
-def decompress(blob, dctx):
-    """
-    Decompress an article blob back to HTML.
-    Auto-detects format based on Zstd Magic Number or Pattern Flags.
-    
-    Args:
-        blob: bytes from SQLite (compressed_content column)
-        dctx: zstd.ZstdDecompressor instance (with or without dict)
-    
-    Returns:
-        str: original HTML
-    """
-    if not blob:
-        return ""
-    
-    # 1. DETECÇÃO SOBERANA: É um frame Zstd puro (HadesIndexerV8)?
-    # O HadesIndexerV8 grava o blob diretamente, sem byte de flag.
-    # O frame Zstd sempre começa com o Magic Number 0xFD2FB528.
-    if blob[:4] == ZSTD_MAGIC:
-        return dctx.decompress(blob).decode("utf-8", errors="ignore")
-    
-    # 2. Fallback: Verifica flags do Pattern Codec
-    flag = blob[0:1]
-    payload = blob[1:]
-    
-    if flag == FLAG_PATTERN:
-        store = get_store()
-        if store and store.is_loaded:
-            encoded = dctx.decompress(payload)
-            return store.decode(encoded)
-        else:
-            raise RuntimeError(
-                "PatternStore not found but blob uses pattern encoding. "
-                "Ensure data/thoth_patterns.ptst exists."
-            )
-    
-    # 3. Fallback para FLAG_LEGACY ou blobs antigos
-    return dctx.decompress(payload).decode("utf-8", errors="ignore")
-
 def is_pattern_encoded(blob):
     """Check if a blob uses pattern encoding."""
     return bool(blob) and blob[0:1] == FLAG_PATTERN
