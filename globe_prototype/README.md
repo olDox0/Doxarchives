@@ -54,6 +54,9 @@ Os dados não são versionados. Cada fonte tem um instalador que baixa para `dat
 
     python tools/fetch_fontes.py --listar            # fontes e registros existentes
     python tools/fetch_fontes.py osm-sudeste         # baixa o extrato Sudeste (Geofabrik)
+    python tools/fetch_fontes.py osm-sudeste --registrar CAMINHO/sudeste-261220.osm.pbf --data 2026-12-20
+                                                     # registra um arquivo baixado no navegador (confere MD5)
+    python tools/fetch_fontes.py --verificar         # confere presença e SHA-256 de cada registro
     python tools/fetch_fontes.py --teste             # testes offline do instalador
 
 Depois de instalar, extraia os elementos industriais e de escritório de São Paulo:

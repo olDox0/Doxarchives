@@ -144,6 +144,71 @@ def listar() -> None:
         print(f"  {r['arquivo']} baixado em {r['baixado_em_utc']} md5_verificado={r['md5_verificado']}")
 
 
+
+def registrar(chave: str, origem: Path, data: str | None = None, baixar_md5=baixar_texto) -> Path:
+    """Registra um arquivo já baixado à mão, conferindo o MD5 publicado pela fonte.
+
+    O arquivo é movido para data/<pasta>/<prefixo>-<data>.osm.pbf. Se o MD5 não bater,
+    nada é movido nem registrado.
+    """
+    if chave not in FONTES:
+        raise SystemExit(f"fonte desconhecida: {chave}")
+    if not origem.is_file():
+        raise SystemExit(f"arquivo não encontrado: {origem}")
+    f = FONTES[chave]
+    data = data or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    destino = caminho_destino(chave, data)
+
+    md5_publicado = ler_md5_publicado(baixar_md5(f["md5_url"]))
+    md5_local = hash_arquivo(origem, "md5")
+    if md5_local != md5_publicado:
+        raise SystemExit(f"[ER] MD5 não confere: publicado {md5_publicado}, arquivo {md5_local}. Nada foi registrado.")
+
+    if destino.exists() and destino.resolve() != origem.resolve():
+        raise SystemExit(f"[ER] já existe {destino}. Remova-o ou use outra data com --data.")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    if origem.resolve() != destino.resolve():
+        origem.replace(destino)
+
+    registro = {
+        "fonte": chave,
+        "url": f["url"],
+        "arquivo": f"data/{f['pasta']}/{destino.name}",
+        "baixado_em_utc": agora_utc(),
+        "origem": "registrado_manualmente",
+        "bytes": destino.stat().st_size,
+        "md5_publicado": md5_publicado,
+        "md5_verificado": True,
+        "sha256": hash_arquivo(destino, "sha256"),
+        "licenca": f["licenca"],
+        "atribuicao": f["atribuicao"],
+    }
+    gravar_proveniencia(registro)
+    print(f"[OK] registrado: {destino}")
+    print(f"     SHA-256 {registro['sha256']}")
+    return destino
+
+
+def verificar_registros() -> int:
+    """Confere, para cada registro, se o arquivo existe e se o SHA-256 ainda bate. Retorna nº de problemas."""
+    problemas = 0
+    registros = ler_proveniencia()
+    if not registros:
+        print("Nenhum registro em proveniencia.json.")
+        return 0
+    for r in registros:
+        caminho = DATA.parent / r["arquivo"]
+        if not caminho.exists():
+            print(f"[ER] ausente: {r['arquivo']}")
+            problemas += 1
+        elif hash_arquivo(caminho, "sha256") != r["sha256"]:
+            print(f"[ER] SHA-256 diferente do registrado: {r['arquivo']}")
+            problemas += 1
+        else:
+            print(f"[OK] {r['arquivo']} confere")
+    return problemas
+
+
 # ---------------- testes (offline) ----------------
 def teste() -> int:
     import shutil
@@ -211,7 +276,68 @@ def teste() -> int:
         DATA, PROVENIENCIA = original
         shutil.rmtree(tmp, ignore_errors=True)
 
+    erros += teste_registrar()
     print(f"\n{'OK' if erros == 0 else 'FALHAS: ' + str(erros)}")
+    return erros
+
+
+def teste_registrar() -> int:
+    """Testes offline de --registrar e --verificar."""
+    import shutil
+
+    erros = 0
+
+    def afirma(cond: bool, msg: str):
+        nonlocal erros
+        print(f"[{'OK' if cond else 'FALHA'}] {msg}")
+        if not cond:
+            erros += 1
+
+    global DATA, PROVENIENCIA
+    original = (DATA, PROVENIENCIA)
+    tmp = Path(tempfile.mkdtemp())
+    DATA, PROVENIENCIA = tmp / "data", tmp / "data" / "proveniencia.json"
+    try:
+        conteudo = b"extrato de teste"
+        md5_certo = hashlib.md5(conteudo).hexdigest()
+
+        # arquivo baixado à mão, fora da pasta de dados
+        manual = tmp / "Downloads" / "sudeste-261220.osm.pbf"
+        manual.parent.mkdir(parents=True)
+        manual.write_bytes(conteudo)
+
+        destino = registrar("osm-sudeste", manual, data="2026-12-20",
+                            baixar_md5=lambda u: f"{md5_certo}  sudeste-latest.osm.pbf")
+        afirma(destino.exists() and not manual.exists(), "arquivo é movido para data/osm/ com nome datado")
+        afirma(destino.name == "sudeste-2026-12-20.osm.pbf", "nome final segue o padrão da fonte")
+        reg = ler_proveniencia()
+        afirma(len(reg) == 1 and reg[0]["origem"] == "registrado_manualmente" and reg[0]["md5_verificado"],
+               "registro marca origem manual e MD5 verificado")
+        afirma(reg[0]["arquivo"] == "data/osm/sudeste-2026-12-20.osm.pbf", "caminho do registro é relativo ao projeto")
+
+        afirma(verificar_registros() == 0, "--verificar confere o arquivo registrado")
+
+        # MD5 divergente não move nem registra
+        ruim = tmp / "ruim.osm.pbf"
+        ruim.write_bytes(b"outro conteudo")
+        erro = False
+        try:
+            registrar("osm-sudeste", ruim, data="2026-12-21",
+                      baixar_md5=lambda u: f"{md5_certo}  x")
+        except SystemExit:
+            erro = True
+        afirma(erro and ruim.exists(), "MD5 divergente aborta e mantém o arquivo original")
+        afirma(len(ler_proveniencia()) == 1, "MD5 divergente não grava registro")
+
+        # adulteração depois do registro é detectada
+        destino.write_bytes(b"alterado")
+        afirma(verificar_registros() == 1, "--verificar detecta arquivo alterado após o registro")
+
+        destino.unlink()
+        afirma(verificar_registros() == 1, "--verificar detecta arquivo ausente")
+    finally:
+        DATA, PROVENIENCIA = original
+        shutil.rmtree(tmp, ignore_errors=True)
     return erros
 
 
@@ -220,6 +346,9 @@ def main(argv=None) -> int:
     ap.add_argument("fonte", nargs="?", choices=list(FONTES))
     ap.add_argument("--forcar", action="store_true", help="baixa mesmo se já existir")
     ap.add_argument("--listar", action="store_true")
+    ap.add_argument("--registrar", metavar="ARQUIVO", help="registra um .osm.pbf já baixado à mão")
+    ap.add_argument("--data", metavar="AAAA-MM-DD", help="data do nome final ao registrar (padrão: hoje)")
+    ap.add_argument("--verificar", action="store_true", help="confere os registros existentes (presença e SHA-256)")
     ap.add_argument("--teste", action="store_true")
     args = ap.parse_args(argv)
 
@@ -227,6 +356,13 @@ def main(argv=None) -> int:
         return teste()
     if args.listar:
         listar()
+        return 0
+    if args.verificar:
+        return 1 if verificar_registros() else 0
+    if args.registrar:
+        if not args.fonte:
+            ap.error("informe a fonte junto de --registrar (ex.: osm-sudeste)")
+        registrar(args.fonte, Path(args.registrar), data=args.data)
         return 0
     if not args.fonte:
         ap.error("informe a fonte (ex.: osm-sudeste), ou use --listar ou --teste")
