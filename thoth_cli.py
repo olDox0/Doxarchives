@@ -388,6 +388,98 @@ def typhon_report(db):
     from src.houses.typhon_chaos.consolidated import report
     report(db)
 
+@cli.command('rebuild-zstd')
+@click.option(
+    '--source',
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+)
+@click.option(
+    '--output',
+    required=True,
+    type=click.Path(dir_okay=False),
+)
+@click.option(
+    '--source-dict',
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+)
+@click.option(
+    '--target-dict',
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+)
+@click.option(
+    '--level',
+    default=19,
+    type=click.IntRange(1, 22),
+    show_default=True,
+)
+@click.option(
+    '--batch',
+    default=500,
+    type=click.IntRange(min=1),
+    show_default=True,
+)
+def rebuild_zstd_cmd(
+    source,
+    output,
+    source_dict,
+    target_dict,
+    level,
+    batch,
+):
+    """Reconstrói uma cópia do banco usando Zstd."""
+
+    from src.houses.thoth_engine.zstd_rebuilder import (
+        rebuild_zstd,
+    )
+
+    try:
+        result = rebuild_zstd(
+            source=source,
+            output=output,
+            source_dict=source_dict,
+            target_dict=target_dict,
+            level=level,
+            batch_size=batch,
+        )
+
+    except Exception as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    old_size = result["old_bytes"]
+    new_size = result["new_bytes"]
+    raw_size = result["raw_bytes"]
+
+    mib = 1024 * 1024
+
+    saving = (
+        (old_size - new_size) / old_size * 100
+        if old_size else 0
+    )
+
+    click.echo("\n=== RELATÓRIO ZSTD ===")
+    click.echo(f"Artigos: {result['articles']}")
+    click.echo(f"Nível: {result['level']}")
+    click.echo(f"Raw: {raw_size / mib:.2f} MiB")
+    click.echo(f"Anterior: {old_size / mib:.2f} MiB")
+    click.echo(f"Novo: {new_size / mib:.2f} MiB")
+    click.echo(f"Economia adicional: {saving:.2f}%")
+
+    click.echo(
+        f"FTS antes: {result['fts_before']}"
+    )
+
+    click.echo(
+        f"FTS depois: {result['fts_after']}"
+    )
+
+    click.echo(f"Tempo: {result['elapsed']:.2f}s")
+    click.echo(f"Destino: {result['output']}")
+    click.echo("Reconstrução concluída.")
+
+
 register_update_commands(cli)
 
 
