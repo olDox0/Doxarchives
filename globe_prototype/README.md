@@ -48,3 +48,19 @@ Os dados abaixo são usados pelo projeto, mas não estão neste repositório. Ca
 - **Wikidata**: organizações com coordenadas. Licença CC0.
 
 Agradecemos às instituições e aos colaboradores que mantêm essas bases.
+
+### Como instalar as fontes locais
+Os dados não são versionados. Cada fonte tem um instalador que baixa para `data/`, confere o MD5 publicado pela fonte e registra a proveniência em `data/proveniencia.json`:
+
+    python tools/fetch_fontes.py --listar            # fontes e registros existentes
+    python tools/fetch_fontes.py osm-sudeste         # baixa o extrato Sudeste (Geofabrik)
+    python tools/fetch_fontes.py --teste             # testes offline do instalador
+
+Depois de instalar, extraia os elementos industriais e de escritório de São Paulo:
+
+    python tools/osm_industrial_sp.py data/osm/sudeste-AAAA-MM-DD.osm.pbf data/osm_industrial_sp.ndjson
+    python tools/osm_industrial_sp.py --teste        # teste com fixture, sem dados reais
+
+A caixa de São Paulo usada no filtro é aproximada. Para o recorte oficial da UF, use a malha do IBGE.
+
+A Receita Federal e a RAIS não estão no instalador, pelos motivos indicados acima.

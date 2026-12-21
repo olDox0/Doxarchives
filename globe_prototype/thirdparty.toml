@@ -27,3 +27,17 @@ sha256 = "d5e97de62078ae414efa8056dc56d6dc70243395f6afa2f5148c379653de8002"
 license_file = "data/world-atlas.LICENSE"
 notes = "Não reproduzido: o build do GitHub (script prepublish) baixa dados de naciscdn.org (Natural Earth), bloqueado nesta sessão. Usa o artefato do npm. Conversão para GeoJSON feita com topo.feature do topojson-client 3.1.0; script ainda não versionado."
 reproduced = false
+
+# Fontes de dados externas (não vendorizadas): baixadas localmente pelo instalador
+# tools/fetch_fontes.py. Não entram em tests/check_thirdparty.py, que confere só [[dependency]].
+# A proveniência real (data do download, MD5 verificado, SHA-256) fica em data/proveniencia.json.
+
+[[data]]
+name = "OpenStreetMap, extrato Sudeste (Geofabrik)"
+license = "ODbL 1.0"
+attribution = "© colaboradores do OpenStreetMap; extrato via Geofabrik"
+source = "https://download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf"
+installer = "python tools/fetch_fontes.py osm-sudeste"
+used_by = "tools/osm_industrial_sp.py (fábricas e áreas industriais, escritórios)"
+vendored = false
+notes = "Sem versionamento no git. Obrigação ODbL: atribuição, e compartilhamento da base derivada se o resultado for publicado. Uso atual: interno e pessoal."
