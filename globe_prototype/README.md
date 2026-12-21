@@ -37,3 +37,14 @@ Agradecimento aos autores dos projetos usados neste protótipo:
 - **topojson-client** (ISC), usado para converter a topologia em GeoJSON. https://github.com/topojson/topojson-client
 
 Versões, hashes e licenças estão em `thirdparty.toml`. Verificação: `python tests/check_thirdparty.py`.
+
+## Fontes de dados (não versionadas)
+Os dados abaixo são usados pelo projeto, mas não estão neste repositório. Cada conjunto é baixado localmente para `data/` (fora do git), com data de download e hash registrados. O projeto não tem fins comerciais.
+
+- **Receita Federal (CNPJ, dados abertos)**: empresas e estabelecimentos. Licença do portal: CC BY-ND 3.0 (em confirmação para os dados).
+- **MTE (RAIS)**: empregos formais por CNAE e município. Licença do portal: CC BY-ND 3.0 (em confirmação para os dados).
+- **IBGE (malhas territoriais e CNAE)**: contornos de UF e município, classificação de atividades econômicas. Uso com atribuição.
+- **OpenStreetMap**: fábricas e áreas industriais. © colaboradores do OpenStreetMap, licença ODbL.
+- **Wikidata**: organizações com coordenadas. Licença CC0.
+
+Agradecemos às instituições e aos colaboradores que mantêm essas bases.
