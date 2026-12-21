@@ -16,14 +16,20 @@ from utils.doxcolors import Fore, Style
 class ArticleInspector:
     """Inspetor de integridade artigo por artigo."""
     
-    def __init__(self, db_path: str, zim_path: str = None):
+    def __init__(self, db_path: str, zim_path: str = None, dict_path: str = None):
         self.db_path = db_path
         self.zim_path = zim_path
         self.dctx = zstd.ZstdDecompressor()
         
         # Carrega dicionário se existir
-        dict_path = Path(db_path).parent / "wikipedia_pt_computer_maxi_2026-01.zdict"
-        if dict_path.exists():
+        if dict_path is not None:
+            dict_path = Path(dict_path)
+            if not dict_path.is_file():
+                raise FileNotFoundError(f"Dicionário Zstandard não encontrado: {dict_path}")
+        else:
+            # Preserve the legacy default for existing callers.
+            dict_path = Path(db_path).parent / "wikipedia_pt_computer_maxi_2026-01.zdict"
+        if dict_path.is_file():
             with open(dict_path, 'rb') as f:
                 dict_data = zstd.ZstdCompressionDict(f.read())
             self.dctx = zstd.ZstdDecompressor(dict_data=dict_data)
@@ -79,7 +85,8 @@ class ArticleInspector:
         
         # Descomprime
         try:
-            decompressed = self.dctx.decompress(row['compressed_content'])
+            from src.houses.thoth_engine.pattern_codec import decompress_bytes
+            decompressed = decompress_bytes(row['compressed_content'], self.dctx)
             result['decompressed_size'] = len(decompressed)
             result['decompressed_text'] = decompressed.decode('utf-8', errors='ignore')
             result['decompression_ok'] = True
@@ -211,9 +218,9 @@ class ArticleInspector:
         print(f"{Fore.GREEN}{'═' * 70}{Style.RESET_ALL}")
 
 
-def inspect_random_articles(db_path: str, zim_path: str = None, count: int = 5):
+def inspect_random_articles(db_path: str, zim_path: str = None, count: int = 5, dict_path: str = None):
     """Inspetor em lote: valida N artigos aleatórios."""
-    inspector = ArticleInspector(db_path, zim_path)
+    inspector = ArticleInspector(db_path, zim_path, dict_path=dict_path)
     
     print(f"\n{Fore.CYAN}{'═' * 70}{Style.RESET_ALL}")
     print(f"{Fore.WHITE}🔍 INSPEÇÃO EM LOTE — {count} artigos aleatórios{Style.RESET_ALL}")
