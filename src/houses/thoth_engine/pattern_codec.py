@@ -60,34 +60,27 @@ def compress(html, cctx, store=_STORE_UNSET):
     return FLAG_LEGACY + cctx.compress(html.encode("utf-8"))
 
 
-def decompress(blob, dctx, store=_STORE_UNSET):
-    """
-    Descomprime blobs Zstandard puro ou formatos do Pattern Codec.
-
-    Aceita um PatternStore explícito para evitar dependência do singleton.
-    """
+def decompress_bytes(blob, dctx, store=_STORE_UNSET):
+    """Return original UTF-8 bytes, preserving raw Zstd output for integrity checks."""
     if not blob:
-        return ""
-
-    # Zstandard puro: formato utilizado pelo HadesIndexerV8.
+        return b""
     if blob[:4] == ZSTD_MAGIC:
-        return dctx.decompress(blob).decode("utf-8", errors="ignore")
-
-    flag = blob[0:1]
-    payload = blob[1:]
-
+        return dctx.decompress(blob)
+    flag, payload = blob[0:1], blob[1:]
     if flag == FLAG_PATTERN:
         active_store = get_store() if store is _STORE_UNSET else store
-
         if active_store is None or not active_store.is_loaded:
-            raise RuntimeError(
-                "PatternStore não encontrado para blob codificado por padrões."
-            )
+            raise RuntimeError("PatternStore não encontrado para blob codificado por padrões.")
+        return active_store.decode(dctx.decompress(payload)).encode("utf-8")
+    # Preserve legacy behavior for non-pattern flags.
+    return dctx.decompress(payload)
 
-        encoded = dctx.decompress(payload)
-        return active_store.decode(encoded)
 
-    return dctx.decompress(payload).decode("utf-8", errors="ignore")
+def decompress(blob, dctx, store=_STORE_UNSET):
+    """Decode raw Zstd or Pattern Codec content to text."""
+    return decompress_bytes(blob, dctx, store).decode("utf-8", errors="ignore")
+
+
 def is_pattern_encoded(blob):
     """Check if a blob uses pattern encoding."""
     return bool(blob) and blob[0:1] == FLAG_PATTERN
