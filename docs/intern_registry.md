@@ -2,6 +2,8 @@
 
 Formato: `YYYY.MM.DD - CONTEXTO - DESCRIÇÃO - evidências`
 
+2026.12.21 - cruzamento geográfico (src/houses/geo_cruzamento) - DECISÃO: fonte CEMPRE/IBGE aprovada para protótipo interno. Receita Federal excluída: termos de uso proíbem reprodução e transformação sem autorização prévia. Dados agregados apenas, sem registros individuais. Evidências: docs/superpowers/specs/2026-12-21-cruzamento-geografico-cli-design.md; termo BC250 e termos da Receita lidos em 2026-12-20/21. Status: aberta, sem testes executados.
+
 ---
 
 2026.12.19 - globe_prototype - DÍVIDA TÉCNICA: desempenho do globo com muitos pontos e instabilidade de medição.

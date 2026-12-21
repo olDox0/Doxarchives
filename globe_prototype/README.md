@@ -41,9 +41,9 @@ Versões, hashes e licenças estão em `thirdparty.toml`. Verificação: `python
 ## Fontes de dados (não versionadas)
 Os dados abaixo são usados pelo projeto, mas não estão neste repositório. Cada conjunto é baixado localmente para `data/` (fora do git), com data de download e hash registrados. O projeto não tem fins comerciais.
 
-- **Receita Federal (CNPJ, dados abertos)**: empresas e estabelecimentos. Licença do portal: CC BY-ND 3.0 (em confirmação para os dados).
-- **MTE (RAIS)**: empregos formais por CNAE e município. Licença do portal: CC BY-ND 3.0 (em confirmação para os dados).
-- **IBGE (malhas territoriais e CNAE)**: contornos de UF e município, classificação de atividades econômicas. Uso com atribuição.
+- **IBGE/CEMPRE (Cadastro Central de Empresas, referência 2024)**: unidades locais por divisão CNAE, em nível de capitais. Dados agregados, sem registros individuais. Fonte: IBGE/CEMPRE (2024). Sem licença explícita; uso interno com atribuição.
+- **IBGE (malhas territoriais)**: contornos de UF e município. Termo BC250: uso em projetos de trabalho, com atribuição.
+- A Receita Federal e a RAIS não são usadas: os termos de uso não permitem a reprodução nem a transformação dos dados.
 - **OpenStreetMap**: fábricas e áreas industriais. © colaboradores do OpenStreetMap, licença ODbL.
 - **Wikidata**: organizações com coordenadas. Licença CC0.
 
