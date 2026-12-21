@@ -1,6 +1,7 @@
 """Rank fusion helpers. Raw BM25 values from different corpora are not comparable."""
 from collections import defaultdict
 from dataclasses import replace
+from heapq import nsmallest
 from typing import Iterable, List
 
 from .models import SearchResult
@@ -38,7 +39,9 @@ def reciprocal_rank_fusion(
                 fused[key][1] += contribution
             refs[key].extend(ref for ref in item.source_refs if ref not in refs[key])
 
-    ordered = sorted(
+    # Select only the requested top-k; nsmallest preserves input order for ties.
+    ordered = nsmallest(
+        limit,
         fused.items(),
         key=lambda pair: (
             -pair[1][1],
