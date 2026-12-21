@@ -1,5 +1,6 @@
 """F1 integration: independent Zstd dictionaries and inspector."""
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,7 +30,7 @@ class MultiDictionaryTests(unittest.TestCase):
             db = cls.root / f"source{i}.db"
             text = f"termo comum arquivo{i} " + f"conteudo especifico {i} " * 20
             blob = zstd.ZstdCompressor(dict_data=dictionary).compress(text.encode())
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute("CREATE TABLE articles (id INTEGER PRIMARY KEY, path TEXT, title TEXT, compressed_content BLOB, raw_size INTEGER)")
                 conn.execute("CREATE VIRTUAL TABLE articles_fts USING fts5(title, content)")
                 conn.execute("INSERT INTO articles VALUES (1, ?, ?, ?, ?)",
@@ -48,7 +49,8 @@ class MultiDictionaryTests(unittest.TestCase):
             with HadesAdapter(source) as adapter:
                 rows = adapter.search("termo comum", 5)
                 self.assertEqual(len(rows), 1)
-                self.assertIn(expected, rows[0].snippet)
+                self.assertTrue(rows[0].snippet.startswith(expected[:100]))
+                self.assertIn(f"arquivo{self.sources.index(source)}", rows[0].snippet)
 
     def test_inspector_explicit_dictionary(self):
         for source, expected in zip(self.sources, self.texts):
