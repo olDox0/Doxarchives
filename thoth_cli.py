@@ -390,6 +390,9 @@ def typhon_report(db):
 
 register_update_commands(cli)
 
+from src.houses.geo_cruzamento.cli import geo as _geo_cmd
+cli.add_command(_geo_cmd)
+
 
 if __name__ == '__main__':
     cli()

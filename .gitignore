@@ -104,6 +104,7 @@ coverage.xml
 # Acervo local e arquivos grandes
 data/zim/
 data/dicts/*.zdict
+data/geo/
 
 # PatternStore gerado
 data/thoth_patterns.ptst
