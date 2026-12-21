@@ -91,6 +91,8 @@ class NexusSearcher:
                 content = pattern_decompress(row['compressed_content'], self.dctx)
                 snippet = self._create_dynamic_snippet(content, query)
             except Exception as e:
+                if self.raise_search_errors:
+                    raise
                 snippet = f"[Erro na descompressão: {e}]"
 
             results.append({
