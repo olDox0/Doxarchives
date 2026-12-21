@@ -1,5 +1,6 @@
 """F1: strict search must report corrupt content instead of hiding it."""
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,7 +14,7 @@ class SearchFailureTests(unittest.TestCase):
     def test_corrupt_source_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "broken.db"
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute("CREATE TABLE articles (id INTEGER PRIMARY KEY, path TEXT, title TEXT, compressed_content BLOB, raw_size INTEGER)")
                 conn.execute("CREATE VIRTUAL TABLE articles_fts USING fts5(title, content)")
                 conn.execute("INSERT INTO articles VALUES (1, 'path', 'title', ?, 10)", (b"bad",))
