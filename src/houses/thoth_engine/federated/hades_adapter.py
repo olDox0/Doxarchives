@@ -24,6 +24,8 @@ class HadesAdapter:
 
         # Empty string deliberately disables NexusSearcher's implicit dictionary scan.
         dict_path = str(self.source.dict_path) if self.source.dict_path else ""
+        if dict_path and not Path(dict_path).is_file():
+            raise FileNotFoundError(f"Dicionário Zstandard não encontrado: {dict_path}")
         self._searcher = self._searcher_factory(str(db_path), dict_path)
         # FederatedEngine must distinguish a broken FTS query from a genuine
         # zero-hit result; standalone NexusSearcher keeps its legacy behavior.
