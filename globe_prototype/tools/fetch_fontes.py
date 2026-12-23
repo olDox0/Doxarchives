@@ -168,9 +168,15 @@ def registrar(chave: str, origem: Path, data: str | None = None, baixar_md5=baix
     if md5_manual:
         md5_publicado = ler_md5_publicado(md5_manual)
         origem_md5 = "informado com --md5"
+        # O instalador não consulta a fonte nesse caso: o hash veio de quem executou.
+        # Só é "verificado" se o usuário copiou o .md5 da versão na fonte; não há como checar isso aqui.
+        md5_fonte = "informado_pelo_usuario"
+        md5_verificado = False
     else:
         md5_publicado = ler_md5_publicado(baixar_md5(f["md5_url"]))
         origem_md5 = "md5 atual do Geofabrik"
+        md5_fonte = "geofabrik_atual"
+        md5_verificado = True
     md5_local = hash_arquivo(origem, "md5")
     if md5_local != md5_publicado:
         raise SystemExit(
@@ -193,13 +199,16 @@ def registrar(chave: str, origem: Path, data: str | None = None, baixar_md5=baix
         "origem": "registrado_manualmente",
         "bytes": destino.stat().st_size,
         "md5_publicado": md5_publicado,
-        "md5_verificado": True,
+        "md5_fonte": md5_fonte,
+        "md5_verificado": md5_verificado,
         "sha256": hash_arquivo(destino, "sha256"),
         "licenca": f["licenca"],
         "atribuicao": f["atribuicao"],
     }
     gravar_proveniencia(registro)
     print(f"[OK] registrado: {destino}")
+    if not md5_verificado:
+        print("[AVISO] MD5 de referência informado pelo usuário; não conferido na fonte pelo instalador.")
     print(f"     SHA-256 {registro['sha256']}")
     return destino
 
@@ -360,6 +369,11 @@ def teste_registrar() -> int:
                "--md5 é usado no lugar do .md5 atual, sem consultar o Geofabrik")
         afirma(ler_proveniencia()[-1]["md5_publicado"] == md5_antigo,
                "registro guarda o MD5 informado com --md5")
+        afirma(ler_proveniencia()[-1]["md5_verificado"] is False
+               and ler_proveniencia()[-1]["md5_fonte"] == "informado_pelo_usuario",
+               "registro com --md5 não marca o MD5 como verificado na fonte")
+        afirma(ler_proveniencia()[0]["md5_fonte"] == "geofabrik_atual" and ler_proveniencia()[0]["md5_verificado"],
+               "registro sem --md5 marca o MD5 como verificado na fonte")
 
         erro_manual = False
         extra = tmp / "Downloads" / "outro.osm.pbf"
