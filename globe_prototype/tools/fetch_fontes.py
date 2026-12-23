@@ -145,8 +145,14 @@ def listar() -> None:
 
 
 
-def registrar(chave: str, origem: Path, data: str | None = None, baixar_md5=baixar_texto) -> Path:
+def registrar(chave: str, origem: Path, data: str | None = None, baixar_md5=baixar_texto,
+              md5_manual: str | None = None) -> Path:
     """Registra um arquivo já baixado à mão, conferindo o MD5 publicado pela fonte.
+
+    O MD5 de referência é o do .md5 atual do Geofabrik, salvo se `md5_manual` for informado.
+    Use `md5_manual` quando o extrato foi atualizado depois do seu download: o .md5 atual
+    corresponde à versão mais nova, não à que você baixou. Nesse caso, pegue o .md5 da mesma
+    versão no diretório bruto do Geofabrik (raw directory index).
 
     O arquivo é movido para data/<pasta>/<prefixo>-<data>.osm.pbf. Se o MD5 não bater,
     nada é movido nem registrado.
@@ -159,10 +165,19 @@ def registrar(chave: str, origem: Path, data: str | None = None, baixar_md5=baix
     data = data or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     destino = caminho_destino(chave, data)
 
-    md5_publicado = ler_md5_publicado(baixar_md5(f["md5_url"]))
+    if md5_manual:
+        md5_publicado = ler_md5_publicado(md5_manual)
+        origem_md5 = "informado com --md5"
+    else:
+        md5_publicado = ler_md5_publicado(baixar_md5(f["md5_url"]))
+        origem_md5 = "md5 atual do Geofabrik"
     md5_local = hash_arquivo(origem, "md5")
     if md5_local != md5_publicado:
-        raise SystemExit(f"[ER] MD5 não confere: publicado {md5_publicado}, arquivo {md5_local}. Nada foi registrado.")
+        raise SystemExit(
+            f"[ER] MD5 não confere ({origem_md5}): referência {md5_publicado}, arquivo {md5_local}. "
+            "Nada foi registrado. Se o extrato foi atualizado após seu download, use --md5 com o "
+            "hash do .md5 da mesma versão (diretório bruto do Geofabrik)."
+        )
 
     if destino.exists() and destino.resolve() != origem.resolve():
         raise SystemExit(f"[ER] já existe {destino}. Remova-o ou use outra data com --data.")
@@ -329,6 +344,32 @@ def teste_registrar() -> int:
         afirma(erro and ruim.exists(), "MD5 divergente aborta e mantém o arquivo original")
         afirma(len(ler_proveniencia()) == 1, "MD5 divergente não grava registro")
 
+        # --md5 manual: versão antiga do extrato, com o .md5 da mesma versão
+        antigo = tmp / "Downloads" / "sudeste-261220.osm.pbf"
+        antigo.write_bytes(b"versao antiga")
+        md5_antigo = hashlib.md5(b"versao antiga").hexdigest()
+        chamadas_md5 = []
+
+        def md5_nao_deve_ser_usado(u):
+            chamadas_md5.append(u)
+            return "f" * 32 + "  latest"
+
+        destino_antigo = registrar("osm-sudeste", antigo, data="2026-12-19",
+                                   baixar_md5=md5_nao_deve_ser_usado, md5_manual=f"{md5_antigo}  sudeste-261220.osm.pbf")
+        afirma(destino_antigo.exists() and not chamadas_md5,
+               "--md5 é usado no lugar do .md5 atual, sem consultar o Geofabrik")
+        afirma(ler_proveniencia()[-1]["md5_publicado"] == md5_antigo,
+               "registro guarda o MD5 informado com --md5")
+
+        erro_manual = False
+        extra = tmp / "Downloads" / "outro.osm.pbf"
+        extra.write_bytes(b"outro")
+        try:
+            registrar("osm-sudeste", extra, data="2026-12-18", md5_manual="0" * 32)
+        except SystemExit:
+            erro_manual = True
+        afirma(erro_manual and extra.exists(), "--md5 divergente aborta e mantém o arquivo")
+
         # adulteração depois do registro é detectada
         destino.write_bytes(b"alterado")
         afirma(verificar_registros() == 1, "--verificar detecta arquivo alterado após o registro")
@@ -348,6 +389,7 @@ def main(argv=None) -> int:
     ap.add_argument("--listar", action="store_true")
     ap.add_argument("--registrar", metavar="ARQUIVO", help="registra um .osm.pbf já baixado à mão")
     ap.add_argument("--data", metavar="AAAA-MM-DD", help="data do nome final ao registrar (padrão: hoje)")
+    ap.add_argument("--md5", metavar="HASH", help="MD5 de referência da mesma versão (use com --registrar)")
     ap.add_argument("--verificar", action="store_true", help="confere os registros existentes (presença e SHA-256)")
     ap.add_argument("--teste", action="store_true")
     args = ap.parse_args(argv)
@@ -362,7 +404,7 @@ def main(argv=None) -> int:
     if args.registrar:
         if not args.fonte:
             ap.error("informe a fonte junto de --registrar (ex.: osm-sudeste)")
-        registrar(args.fonte, Path(args.registrar), data=args.data)
+        registrar(args.fonte, Path(args.registrar), data=args.data, md5_manual=args.md5)
         return 0
     if not args.fonte:
         ap.error("informe a fonte (ex.: osm-sudeste), ou use --listar ou --teste")
