@@ -146,9 +146,12 @@ def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dic
     estourar a memória com o extrato inteiro.
     """
     cache = saida.with_suffix(saida.suffix + ".nodes.cache")
-    contagem = {"no": 0, "centroide": 0, "ignorados_bbox": 0, "sem_coord": 0}
+    contagem = {"no": 0, "centroide": 0, "ignorados_bbox": 0, "sem_coord": 0,
+                "refs_total": 0, "refs_sem_coord": 0}
+    amostra_sem_coord: list[int] = []
     chaves_filtro = list(CHAVES_INTERESSE)
     fp = None
+    _remover_cache(cache)  # sobra de execução anterior, se o Windows tiver liberado
     try:
         fp = (osmium.FileProcessor(str(pbf))
               .with_locations(f"sparse_file_array,{cache}")
@@ -169,6 +172,14 @@ def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dic
                     chaves = chaves_relevantes(o.tags)
                     if not chaves:
                         continue
+                    faltantes = 0
+                    for ref in o.nodes:
+                        if not ref.location.valid():
+                            faltantes += 1
+                    contagem["refs_total"] += len(o.nodes)
+                    contagem["refs_sem_coord"] += faltantes
+                    if faltantes and len(amostra_sem_coord) < 5:
+                        amostra_sem_coord.append(o.id)
                     reg = _registro_way(o, chaves, bbox)
                     if reg is None:
                         contagem["sem_coord"] += 1
@@ -182,6 +193,8 @@ def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dic
         gc.collect()
         _remover_cache(cache)
     logging.info("Extração concluída: %s", contagem)
+    if amostra_sem_coord:
+        logging.info("Exemplos de ways com referências sem coordenada (ids): %s", amostra_sem_coord)
     return contagem
 
 
