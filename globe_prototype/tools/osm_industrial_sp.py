@@ -125,16 +125,18 @@ def _registro_no(o, chaves, bbox) -> dict | None:
             "lat": round(lat, 7), "lng": round(lng, 7), "precision": "no"}
 
 
-def _registro_way(w, chaves, bbox) -> dict | None:
+def _registro_way(w, chaves, bbox) -> tuple[dict | None, str]:
+    """Retorna (registro, motivo). Motivo: 'ok', 'sem_coord' ou 'bbox' (fora da caixa)."""
     coords = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
     if not coords:
-        return None
+        return None, "sem_coord"
     lat = sum(c[0] for c in coords) / len(coords)
     lng = sum(c[1] for c in coords) / len(coords)
     if not dentro_bbox(lat, lng, bbox):
-        return None
-    return {"osm_id": w.id, "tipo": "way", "nome": w.tags.get("name", ""), "chaves": chaves,
-            "lat": round(lat, 7), "lng": round(lng, 7), "precision": "centroide"}
+        return None, "bbox"
+    reg = {"osm_id": w.id, "tipo": "way", "nome": w.tags.get("name", ""), "chaves": chaves,
+           "lat": round(lat, 7), "lng": round(lng, 7), "precision": "centroide"}
+    return reg, "ok"
 
 
 def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dict:
@@ -180,9 +182,12 @@ def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dic
                     contagem["refs_sem_coord"] += faltantes
                     if faltantes and len(amostra_sem_coord) < 5:
                         amostra_sem_coord.append(o.id)
-                    reg = _registro_way(o, chaves, bbox)
-                    if reg is None:
+                    reg, motivo = _registro_way(o, chaves, bbox)
+                    if motivo == "sem_coord":
                         contagem["sem_coord"] += 1
+                        continue
+                    if motivo == "bbox":
+                        contagem["ignorados_bbox"] += 1
                         continue
                     esc.add(reg)
                     contagem["centroide"] += 1
@@ -242,6 +247,12 @@ OSM_TESTE = """<?xml version='1.0' encoding='UTF-8'?>
   <node id="8" lat="-23.6300" lon="-46.7300"/>
   <node id="9" lat="-23.6400" lon="-46.7400"/>
   <node id="10" lat="-23.6500" lon="-46.7500"/>
+  <node id="11" lat="-22.9100" lon="-43.1800"/>
+  <node id="12" lat="-22.9200" lon="-43.1900"/>
+  <way id="103">
+    <nd ref="11"/><nd ref="12"/><nd ref="4"/>
+    <tag k="landuse" v="industrial"/>
+  </way>
   <way id="102">
     <nd ref="8"/><nd ref="9"/><nd ref="10"/>
     <tag k="landuse" v="industrial"/>
@@ -289,6 +300,9 @@ def teste() -> int:
                "nó mantém nome e marca precision=no")
 
         afirma(contagem["ignorados_bbox"] >= 1, "contagem registra descartes por bbox")
+        afirma(contagem["sem_coord"] == 0,
+               "área fora da caixa (Rio, way 103) não conta como 'sem coordenada'")
+        afirma(all(r["osm_id"] != 103 for r in registros), "área fora da caixa não é gravada")
 
         # área industrial cujos nós não têm tag: o centroide depende do cache de localização
         w102 = next((r for r in registros if r["osm_id"] == 102), None)
