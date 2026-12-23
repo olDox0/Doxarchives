@@ -61,73 +61,123 @@ def dentro_bbox(lat: float, lng: float, bbox) -> bool:
     return lon_min <= lng <= lon_max and lat_min <= lat <= lat_max
 
 
-class Extrator(osmium.SimpleHandler):
-    """Lê o extrato em uma passada e escreve NDJSON."""
+class Escritor:
+    """Escritor em lotes com arquivo temporário (.part) e checkpoint (pitstop).
 
-    def __init__(self, saida, bbox):
-        super().__init__()
+    Os registros vão para saida.part em lotes de `lote` linhas. Só ao final o .part
+    vira saida (renomeação atômica). O checkpoint (<saida>.ckpt.json) indica o status:
+    'em_andamento', 'concluido' ou 'interrompido'. Se a execução cair, saida nunca é
+    sobrescrita com resultado parcial, e a próxima execução recomeça do zero.
+    """
+
+    def __init__(self, saida: Path, lote: int = 5000):
         self.saida = saida
-        self.bbox = bbox
-        self.contagem = {"no": 0, "centroide": 0, "ignorados_bbox": 0, "sem_coord": 0}
+        self.parcial = saida.with_suffix(saida.suffix + ".part")
+        self.ckpt = saida.with_suffix(saida.suffix + ".ckpt.json")
+        self.lote = lote
+        self.buffer: list[str] = []
+        self.escritos = 0
+        self._arq = None
 
-    def _escrever(self, registro: dict):
-        self.saida.write(json.dumps(registro, ensure_ascii=False) + "\n")
+    def __enter__(self):
+        self.saida.parent.mkdir(parents=True, exist_ok=True)
+        self._arq = self.parcial.open("w", encoding="utf-8")
+        self._status("em_andamento")
+        return self
 
-    def node(self, n):
-        if not n.location.valid():
-            self.contagem["sem_coord"] += 1
-            return
-        chaves = chaves_relevantes(n.tags)
-        if not chaves:
-            return
-        lat, lng = n.location.lat, n.location.lon
-        if not dentro_bbox(lat, lng, self.bbox):
-            self.contagem["ignorados_bbox"] += 1
-            return
-        self._escrever({
-            "osm_id": n.id,
-            "tipo": "node",
-            "nome": n.tags.get("name", ""),
-            "chaves": chaves,
-            "lat": round(lat, 7),
-            "lng": round(lng, 7),
-            "precision": "no",
-        })
-        self.contagem["no"] += 1
+    def add(self, registro: dict) -> None:
+        self.buffer.append(json.dumps(registro, ensure_ascii=False) + "\n")
+        if len(self.buffer) >= self.lote:
+            self._flush()
 
-    def way(self, w):
-        chaves = chaves_relevantes(w.tags)
-        if not chaves:
-            return
-        coords = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
-        if not coords:
-            self.contagem["sem_coord"] += 1
-            return
-        lat = sum(c[0] for c in coords) / len(coords)
-        lng = sum(c[1] for c in coords) / len(coords)
-        if not dentro_bbox(lat, lng, self.bbox):
-            self.contagem["ignorados_bbox"] += 1
-            return
-        self._escrever({
-            "osm_id": w.id,
-            "tipo": "way",
-            "nome": w.tags.get("name", ""),
-            "chaves": chaves,
-            "lat": round(lat, 7),
-            "lng": round(lng, 7),
-            "precision": "centroide",
-        })
-        self.contagem["centroide"] += 1
+    def _flush(self) -> None:
+        if self.buffer:
+            self._arq.writelines(self.buffer)
+            self.escritos += len(self.buffer)
+            self.buffer.clear()
+
+    def _status(self, status: str, **extra) -> None:
+        self.ckpt.write_text(json.dumps({"status": status, "escritos": self.escritos, **extra},
+                                        ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def __exit__(self, tipo, valor, tb):
+        if tipo is None:
+            self._flush()
+            self._arq.close()
+            self.parcial.replace(self.saida)
+            self._status("concluido")
+        else:
+            if self._arq:
+                self._arq.close()
+            self.parcial.unlink(missing_ok=True)
+            self._status("interrompido", erro=str(valor))
+        return False
 
 
-def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX) -> dict:
-    """Extrai elementos de interesse do pbf para saida (NDJSON). Retorna contagens."""
-    with open(saida, "w", encoding="utf-8") as f:
-        handler = Extrator(f, bbox)
-        # locations=True: necessário para calcular o centroide das ways a partir dos nós.
-        handler.apply_file(str(pbf), locations=True)
-    logging.info("Extração concluída: %s", handler.contagem)
-    return handler.contagem
+def _registro_no(o, chaves, bbox) -> dict | None:
+    if not o.location.valid():
+        return None
+    lat, lng = o.location.lat, o.location.lon
+    if not dentro_bbox(lat, lng, bbox):
+        return None
+    return {"osm_id": o.id, "tipo": "node", "nome": o.tags.get("name", ""), "chaves": chaves,
+            "lat": round(lat, 7), "lng": round(lng, 7), "precision": "no"}
+
+
+def _registro_way(w, chaves, bbox) -> dict | None:
+    coords = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
+    if not coords:
+        return None
+    lat = sum(c[0] for c in coords) / len(coords)
+    lng = sum(c[1] for c in coords) / len(coords)
+    if not dentro_bbox(lat, lng, bbox):
+        return None
+    return {"osm_id": w.id, "tipo": "way", "nome": w.tags.get("name", ""), "chaves": chaves,
+            "lat": round(lat, 7), "lng": round(lng, 7), "precision": "centroide"}
+
+
+def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dict:
+    """Extrai elementos de interesse do pbf para saida (NDJSON). Retorna contagens.
+
+    Leitura em fluxo: o filtro de chave em C++ descarta, antes do Python, os elementos sem
+    nenhuma das chaves de interesse. As coordenadas dos nós são guardadas em um cache em
+    disco (sparse_file_array), não na RAM, para que o centroide das áreas funcione sem
+    estourar a memória com o extrato inteiro.
+    """
+    cache = saida.with_suffix(saida.suffix + ".nodes.cache")
+    contagem = {"no": 0, "centroide": 0, "ignorados_bbox": 0, "sem_coord": 0}
+    chaves_filtro = list(CHAVES_INTERESSE)
+    try:
+        fp = (osmium.FileProcessor(str(pbf))
+              .with_locations(f"sparse_file_array,{cache}")
+              .with_filter(osmium.filter.KeyFilter(*chaves_filtro)))
+        with Escritor(saida, lote=lote) as esc:
+            for o in fp:
+                if o.is_node():
+                    chaves = chaves_relevantes(o.tags)
+                    if not chaves:
+                        continue
+                    reg = _registro_no(o, chaves, bbox)
+                    if reg is None:
+                        contagem["ignorados_bbox"] += 1
+                        continue
+                    esc.add(reg)
+                    contagem["no"] += 1
+                elif o.is_way():
+                    chaves = chaves_relevantes(o.tags)
+                    if not chaves:
+                        continue
+                    reg = _registro_way(o, chaves, bbox)
+                    if reg is None:
+                        contagem["sem_coord"] += 1
+                        continue
+                    esc.add(reg)
+                    contagem["centroide"] += 1
+            contagem["escritos"] = esc.escritos + len(esc.buffer)
+    finally:
+        cache.unlink(missing_ok=True)
+    logging.info("Extração concluída: %s", contagem)
+    return contagem
 
 
 # ---------------- testes ----------------
@@ -162,6 +212,13 @@ OSM_TESTE = """<?xml version='1.0' encoding='UTF-8'?>
   <way id="101">
     <nd ref="1"/><nd ref="2"/>
     <tag k="highway" v="residential"/>
+  </way>
+  <node id="8" lat="-23.6300" lon="-46.7300"/>
+  <node id="9" lat="-23.6400" lon="-46.7400"/>
+  <node id="10" lat="-23.6500" lon="-46.7500"/>
+  <way id="102">
+    <nd ref="8"/><nd ref="9"/><nd ref="10"/>
+    <tag k="landuse" v="industrial"/>
   </way>
 </osm>
 """
@@ -206,6 +263,28 @@ def teste() -> int:
                "nó mantém nome e marca precision=no")
 
         afirma(contagem["ignorados_bbox"] >= 1, "contagem registra descartes por bbox")
+
+        # área industrial cujos nós não têm tag: o centroide depende do cache de localização
+        w102 = next((r for r in registros if r["osm_id"] == 102), None)
+        afirma(w102 is not None, "way industrial com nós sem tag é extraída")
+        afirma(w102 is not None and abs(w102["lat"] - (-23.64)) < 1e-4 and abs(w102["lng"] - (-46.74)) < 1e-4,
+               "centroide usa coordenadas de nós sem tag (cache de localização)")
+
+        ckpt = json.loads(saida.with_suffix(saida.suffix + ".ckpt.json").read_text(encoding="utf-8"))
+        afirma(ckpt["status"] == "concluido" and ckpt["escritos"] == len(registros),
+               "checkpoint marca 'concluido' com o total gravado")
+        afirma(not saida.with_suffix(saida.suffix + ".part").exists()
+               and not saida.with_suffix(saida.suffix + ".nodes.cache").exists(),
+               "temporários (.part e cache de nós) são removidos ao final")
+
+        # execução interrompida: não deixa saída parcial no lugar do resultado
+        falhou = False
+        try:
+            extrair(tmp / "inexistente.osm.pbf", tmp / "x.ndjson")
+        except Exception:
+            falhou = True
+        afirma(falhou and not (tmp / "x.ndjson").exists(),
+               "entrada inválida falha sem criar a saída final")
 
     print(f"\n{'OK' if erros == 0 else 'FALHAS: ' + str(erros)}")
     return erros
