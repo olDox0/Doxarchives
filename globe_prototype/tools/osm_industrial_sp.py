@@ -22,6 +22,7 @@ Uso:
 Observação: relações do tipo multipolygon (áreas com buracos) não são tratadas nesta fase.
 """
 import argparse
+import gc
 import json
 import logging
 import sys
@@ -147,6 +148,7 @@ def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dic
     cache = saida.with_suffix(saida.suffix + ".nodes.cache")
     contagem = {"no": 0, "centroide": 0, "ignorados_bbox": 0, "sem_coord": 0}
     chaves_filtro = list(CHAVES_INTERESSE)
+    fp = None
     try:
         fp = (osmium.FileProcessor(str(pbf))
               .with_locations(f"sparse_file_array,{cache}")
@@ -175,9 +177,20 @@ def extrair(pbf: Path, saida: Path, bbox=BBOX_SP_APROX, lote: int = 5000) -> dic
                     contagem["centroide"] += 1
             contagem["escritos"] = esc.escritos + len(esc.buffer)
     finally:
-        cache.unlink(missing_ok=True)
+        # Solta o leitor antes de apagar o cache: no Windows, arquivo aberto não pode ser removido.
+        fp = None
+        gc.collect()
+        _remover_cache(cache)
     logging.info("Extração concluída: %s", contagem)
     return contagem
+
+
+def _remover_cache(cache: Path) -> None:
+    """Remove o cache de nós. Falha de remoção vira aviso, não erro: o resultado já foi gravado."""
+    try:
+        cache.unlink(missing_ok=True)
+    except OSError as e:
+        logging.warning("não foi possível remover o cache %s (%s). Pode ser apagado manualmente.", cache, e)
 
 
 # ---------------- testes ----------------
