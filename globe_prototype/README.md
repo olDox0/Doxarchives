@@ -67,6 +67,10 @@ Depois de instalar, extraia os elementos industriais e de escritório de São Pa
     python tools/osm_industrial_sp.py data/osm/sudeste-AAAA-MM-DD.osm.pbf data/osm_industrial_sp.ndjson
     python tools/osm_industrial_sp.py --teste        # teste com fixture, sem dados reais
 
-A caixa de São Paulo usada no filtro é aproximada. Para o recorte oficial da UF, use a malha do IBGE.
+A caixa de São Paulo usada na extração é aproximada e inclui áreas de outros estados. Para o recorte oficial, filtre pelo polígono da UF (malha do IBGE em `data/br_ufs.geojson`):
+
+    python tools/filtrar_uf.py data/osm_industrial_sp.ndjson data/osm_industrial_sp_uf.ndjson --uf 35
+    python tools/filtrar_uf.py --listar-propriedades   # se a chave de código não for encontrada
+    python tools/filtrar_uf.py --teste
 
 A Receita Federal e a RAIS não estão no instalador, pelos motivos indicados acima.

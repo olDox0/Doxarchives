@@ -1,2 +1,3 @@
 playwright==1.66.1
 pyproj==3.8.0
+shapely==2.2.0
