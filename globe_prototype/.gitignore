@@ -6,3 +6,15 @@ data/*.ndjson
 tools/*.log
 # amostra derivada da Wikipedia (CC BY-SA): gerada localmente, não versionada
 data/ptwiki_amostra.json
+# instalador de fontes (data/): arquivos grandes e registros locais
+data/osm/
+data/**/*.pbf
+data/proveniencia.json
+data/*.part
+data/*.ckpt.json
+data/*.nodes.cache
+# malha do IBGE: uso local, não redistribuída
+data/br_ufs.geojson
+# banco local (DuckDB)
+data/*.duckdb
+data/*.duckdb.wal

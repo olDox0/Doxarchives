@@ -74,3 +74,14 @@ A caixa de São Paulo usada na extração é aproximada e inclui áreas de outro
     python tools/filtrar_uf.py --teste
 
 A Receita Federal e a RAIS não estão no instalador, pelos motivos indicados acima.
+
+### Banco local e dados para o globo
+Os pontos filtrados por UF vão para um banco DuckDB local (`data/thot_geo.duckdb`, não versionado), que o globo consome por exportação:
+
+    python tools/carregar_duckdb.py data/osm_industrial_sp_uf.ndjson       # carrega a tabela pontos_osm
+    python tools/exportar_globo.py --chave landuse=industrial --limite 5000  # gera data/globo_pontos.json
+    python tools/exportar_globo.py --busca metal --bbox -47,-24,-46,-23      # filtros por nome e caixa
+    python tools/carregar_duckdb.py --teste
+    python tools/exportar_globo.py --teste
+
+O JSON exportado tem `lat`, `lng`, `label` e `kind` (`direct` para nó, `approx` para centroide de área), no mesmo formato de `data/sample_points.json`.
