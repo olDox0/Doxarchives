@@ -16,12 +16,15 @@ MAX_QUEUE_SIZE = 500       # Limite de itens na esteira (Aplica o Freio)
 PITSTOP_INTERVAL = 5000    # A cada X artigos, o Indexer faz um Pitstop de escrita
 
 class StrapPipeline:
-    def __init__(self, zim_path: str, db_path: str, use_kiwix: bool = True, dict_path: str = None):
+    def __init__(self, zim_path: str, db_path: str, use_kiwix: bool = True, dict_path: str = None, batch_size: int = PITSTOP_INTERVAL):
 #    def __init__(self, zim_path: str, db_path: str, use_kiwix: bool = True):
         self.zim_path = zim_path
         self.db_path = db_path
         self.use_kiwix = use_kiwix
         self.dict_path = dict_path
+        if batch_size < 1:
+            raise ValueError('batch_size deve ser >= 1')
+        self.batch_size = batch_size
         self.telemetry = TelemetryCollector("data/telemetry.json")
         
         # 🏭 As Esteiras (Queues com Backpressure)
@@ -88,7 +91,7 @@ class StrapPipeline:
 
     async def indexer_worker(self):
         from .hades_indexer_v8 import HadesIndexerV8 as HadesIndexer
-        indexer = HadesIndexer(self.db_path, dict_path=self.dict_path, batch_size=PITSTOP_INTERVAL)
+        indexer = HadesIndexer(self.db_path, dict_path=self.dict_path, batch_size=self.batch_size)
         indexer.load_pattern_store()  # ← ADICIONE ESTA LINHA
 
         while True:
@@ -106,7 +109,7 @@ class StrapPipeline:
             self.stats['indexed'] += 1
             self.telemetry.update_stats(indexed=1)
 
-            if self.stats['indexed'] % PITSTOP_INTERVAL == 0:
+            if self.stats['indexed'] % self.batch_size == 0:
                 print(f"   🛑 [PITSTOP] Sincronizando Hades ({self.stats['indexed']} itens)...")
                 indexer.flush_to_hades()
                 self.stats['pitstops'] += 1
