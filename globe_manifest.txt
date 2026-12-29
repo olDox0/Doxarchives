@@ -1,0 +1,3 @@
+A	.gitignore
+A	bin/text_processor.exe
+A	probe_zim_cluster_structure.py
