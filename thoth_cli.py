@@ -480,6 +480,27 @@ def rebuild_zstd_cmd(
     click.echo("Reconstrução concluída.")
 
 
+@cli.command('index-many')
+@click.argument('zim_paths', nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option('--out', required=True, type=click.Path(file_okay=False), help='Diretório de saída e manifesto.')
+@click.option('--dict', 'dict_paths', multiple=True, type=click.Path(exists=True, dir_okay=False),
+              help='Um dicionário por ZIM, na mesma ordem; omita para Zstd puro.')
+@click.option('--batch', default=2000, type=click.IntRange(min=1), show_default=True)
+def index_many(zim_paths, out, dict_paths, batch):
+    """Indexa vários ZIMs sequencialmente, com um banco por fonte."""
+    from src.houses.thoth_engine.multi_zim import run_many
+    try:
+        failures = run_many(zim_paths, out, batch=batch,
+                            dictionaries=dict_paths or None)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    for path, error in failures:
+        click.echo(f"Falha: {path}: {error}", err=True)
+    if failures:
+        raise click.ClickException("Há fontes com falha; consulte manifest.json.")
+    click.echo(f"Concluído. Manifesto: {Path(out) / 'manifest.json'}")
+
+
 register_update_commands(cli)
 
 
