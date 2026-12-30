@@ -1,0 +1,79 @@
+==============================================================================
+ARTIGO #8335  title_meta='Article_8335'  title_extraido='Oxide'
+  path=off_65999412_8335  raw=27,812  final=15,786  removido=43.2%
+  etapas(chars): raw 27812 -> css1 16043 -> css2 16043 -> tail 15797 -> final 15786
+  ALERTAS: ['PUNCT']
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+Osmium tetroxide (OsO4) Ruthenium tetroxide (RuO4) Xenon tetroxide (XeO4) Hassium tetroxide (HsO4) Related Oxocarbon Suboxide Oxyanion Ozonide Peroxide Superoxide Oxypnictide Oxides are sorted by oxidation state. Category:Oxides Monatomic anion compoundsGroup 1 H− Na− K− Rb− Cs− Group 11 Au− Group 13 B Al Ga In Tl Group 14 C Si Ge Sn Pb Group 15 (Pnictides) N3− P3− As3− Sb3− Bi3− Group 16 (Chalcogenides) O2− S2− Se2− Te2− Po2− Group 17 (Halides) F− Cl− Br− I− At−    Authority control databases InternationalFASTNationalUnited StatesFranceBnF dataJapanCzech RepublicSpainLatviaIsraelOtherYale LUX
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #4741  title_meta='Article_4741'  title_extraido='Suboxide'
+  path=off_38370035_4741  raw=16,413  final=8,329  removido=49.3%
+  etapas(chars): raw 16413 -> css1 8586 -> css2 8586 -> tail 8340 -> final 8329
+  ALERTAS: ['PUNCT']
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+3) Plutonium trioxide (PuO3) Rhenium trioxide (ReO3) Selenium trioxide (SeO3) Sulfur trioxide (SO3) Tellurium trioxide (TeO3) Tungsten trioxide (WO3) Uranium trioxide (UO3) Xenon trioxide (XeO3) +7 oxidation state Dichlorine heptoxide (Cl2O7) Manganese heptoxide (Mn2O7) Rhenium(VII) oxide (Re2O7) Technetium(VII) oxide (Tc2O7) +8 oxidation state Iridium tetroxide (IrO4) Osmium tetroxide (OsO4) Ruthenium tetroxide (RuO4) Xenon tetroxide (XeO4) Hassium tetroxide (HsO4) Related Oxocarbon Suboxide Oxyanion Ozonide Peroxide Superoxide Oxypnictide Oxides are sorted by oxidation state. Category:Oxides
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #4189  title_meta='Article_4189'  title_extraido='Iron oxide'
+  path=off_34004494_4189  raw=25,587  final=13,712  removido=46.4%
+  etapas(chars): raw 25587 -> css1 13969 -> css2 13969 -> tail 13723 -> final 13712
+  ALERTAS: ['PUNCT']
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+trioxide (TeO3) Tungsten trioxide (WO3) Uranium trioxide (UO3) Xenon trioxide (XeO3) +7 oxidation state Dichlorine heptoxide (Cl2O7) Manganese heptoxide (Mn2O7) Rhenium(VII) oxide (Re2O7) Technetium(VII) oxide (Tc2O7) +8 oxidation state Iridium tetroxide (IrO4) Osmium tetroxide (OsO4) Ruthenium tetroxide (RuO4) Xenon tetroxide (XeO4) Hassium tetroxide (HsO4) Related Oxocarbon Suboxide Oxyanion Ozonide Peroxide Superoxide Oxypnictide Oxides are sorted by oxidation state. Category:Oxides Authority control databases InternationalFASTNationalUnited StatesFranceBnF dataJapanIsraelOtherIdRefYale LUX
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #7261  title_meta='Article_7261'  title_extraido='d G \\ ; / y'
+  path=off_58088935_7261  raw=240,477  final=220,699  removido=8.2%
+  etapas(chars): raw 240477 -> css1 220946 -> css2 220946 -> tail 220699 -> final 220699
+  ALERTAS: ['PUNCT']
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+Mechanical engineering Mechanical, electrical, and plumbing Mold growth, assessment, and remediation Refrigerant reclamation Testing, adjusting, balancing Industry organizations AHRI AMCA ASHRAE ASTM International BRE BSRIA CIBSE Institute of Refrigeration IIR LEED SMACNA UMC Health and safety Indoor air quality (IAQ) Passive smoking Sick building syndrome (SBS) Volatile organic compound (VOC) See also ASHRAE Handbook Building science Fireproofing Glossary of HVAC terms Warm Spaces World Refrigeration Day Template:Fire protection Template:Home automation Template:Plumbing Template:Solar energy
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+      This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #7589  title_meta='Article_7589'  title_extraido='Trimethyl ammonium compounds'
+  path=off_60873209_7589  raw=1,008  final=751  removido=25.5%
+  etapas(chars): raw 1008 -> css1 1008 -> css2 1008 -> tail 762 -> final 751
+  ALERTAS: nenhum
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+    Trimethyl ammonium compounds                                                                                                         Trimethyl ammonium compounds are a type of quaternary ammonium compound with three methyl groups at the nitrogen, with a more complicated carbon chain derivative at the fourth position. Examples include:  Betaine Bethanechol Carnitine and its derivatives Choline and its derivatives Methacholine Muscarine Trimethylglycine Benzyltrimethylammonium External links Trimethyl+ammonium+compounds at the U.S. National Library of Medicine Medical Subject Headings (MeSH)
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #812  title_meta='Article_812'  title_extraido='Inner sphere complex'
+  path=off_6579133_812  raw=16,710  final=10,455  removido=37.4%
+  etapas(chars): raw 16710 -> css1 10713 -> css2 10713 -> tail 10466 -> final 10455
+  ALERTAS: nenhum
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+code:1999PNAS...96.3358S. doi:10.1073/pnas.96.7.3358. PMC&nbsp;34275. PMID&nbsp;10097044.  ^ Aredes, Sonia; Klein, Bern; Pawlik, Marek (July 2012). "The removal of arsenic from water using natural iron oxide minerals". Journal of Cleaner Production. 29–30: 208–213. doi:10.1016/j.jclepro.2012.01.029.   Further reading    Sverjensky DA, Fukushi K (August 2006). "A predictive model (ETLM) for As (III) adsorption and surface speciation on oxides consistent with spectroscopic data" (PDF). Geochimica et Cosmochimica Acta. 70 (15): 3778–802. Bibcode:2006GeCoA..70.3778S. doi:10.1016/j.gca.2006.05.012.
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+      This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #6282  title_meta='Article_6282'  title_extraido='Carbazole'
+  path=off_50465713_6282  raw=20,912  final=9,558  removido=54.3%
+  etapas(chars): raw 20912 -> css1 9815 -> css2 9815 -> tail 9569 -> final 9558
+  ALERTAS: ['PUNCT']
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+Othmer Encyclopedia of Chemical Technology, New York: John Wiley, p.&nbsp;15, doi:10.1002/0471238961.1608152023011407.a01, ISBN&nbsp;9780471238966  ^ Naarmann H. "Polymers, Electrically conducting". Ullmann's Encyclopedia of Industrial Chemistry. Vol.&nbsp;29. Weinheim: Wiley-VCH. p.&nbsp;309. doi:10.1002/14356007.a21_429. ISBN&nbsp;978-3-527-30673-2.   External links        Wikisource has the text of the 1911 Encyclopædia Britannica article "Carbazol".  MSDS Color change upon deprotonation       Authority control databases InternationalGNDNationalUnited StatesCzech RepublicIsraelOtherYale LUX
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          
+
+==============================================================================
+ARTIGO #4016  title_meta='Article_4016'  title_extraido='Isoionic point'
+  path=off_32216890_4016  raw=10,246  final=6,732  removido=34.3%
+  etapas(chars): raw 10246 -> css1 6991 -> css2 6991 -> tail 6743 -> final 6732
+  ALERTAS: nenhum
+  -- FIM DO TEXTO ÚTIL (últimos 600c) --
+                                                            2                                                  {\displaystyle pH={{pK_{1}+pK_{2}} \over {2}}}     which shows that under certain conditions, the isoionic and isoelectric point are similar.  References     ^ Sørensen S.P.L., Linderstrøm-Lang K., and Lund E (1926). 'The influence of salt concentration on the acid-binding capacity of egg-albumin'.  J. Gen. Physiol., Mar 1927; 8: 543 - 599  ^   Bryan, William P. (1978). "The isoionic point of amino acids and proteins". Biochemical Education. 6: 14–15. doi:10.1016/0307-4412(78)90164-4.
+  -- LIXO CORTADO NO RODAPÉ (primeiros 800c) --
+       This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          

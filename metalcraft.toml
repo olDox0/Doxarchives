@@ -1,0 +1,18 @@
+# metalcraft.toml
+[project]
+name = "text_processor"  # 🔥 Alinhado com o que o processor.py espera
+version = "1.0.0"
+type = "shared_lib"
+
+[compiler]
+engine = "gcc"
+std = "c11"
+opt = "O3"
+shield = true
+incremental = true
+cflags = ["-shared"]
+
+[paths]
+sources = ["src/native/text_processor.c"]
+headers = ["src/native/include/"]
+output  = "bin/"

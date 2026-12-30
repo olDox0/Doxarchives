@@ -1,0 +1,227 @@
+SURVEY DE CATEGORIAS  ·  total=9685  com_Category=189 (2.0%)
+
+(b) RANKING 1-word (nome : contagem):
+      40  Astrochemistry
+      18  Stereochemistry
+      16  Plastics
+      12  Sewerage
+      10  Oxides
+       6  Michael
+       6  Concrete
+       5  Packaging
+       5  Xenon
+       3  Waste
+       3  Atoms
+       3  Organic
+       2  Iron
+       2  Fellows
+       2  Arsenic
+       2  Fluorescent
+       2  Homonuclear
+       2  Chemical
+       1  Fibers
+       1  Oxide
+       1  Fictional
+       1  Fiction
+       1  National
+       1  Piezoelectric
+       1  Boranes
+       1  Protactinium
+       1  DOX
+       1  KNC
+       1  Americium
+       1  Bromine
+       1  Iridium
+       1  Arsenides
+       1  Functional
+       1  Thulium
+       1  Amine
+       1  Soviet
+       1  Arsenates
+       1  Palladium
+       1  Alcohol
+       1  Physical
+       1  Materials
+       1  Lithium
+       1  Alkylating
+       1  Ethylating
+       1  Methylating
+       1  Gallium
+       1  Sulfur
+       1  Traditional
+       1  Cobalt
+       1  Indium
+       1  Selenium
+       1  Chemistry
+       1  Matrices
+       1  Van
+       1  Universities
+       1  Holmium
+       1  Nickel
+       1  Samarium
+       1  Yttrium
+       1  Thallium
+       1  Radium
+       1  Oximes
+       1  Associative_magic_squares_of_order_4
+       1  Fluorocarbons
+       1  GTK
+       1  Software
+       1  Aluminides
+       1  Lists
+       1  Germanium
+       1  Carbon-heteroatom
+       1  Carbon-carbon
+       1  Heterocycle
+       1  Substitution
+       1  Acidulants
+       1  Paint
+       1  Acyloins
+       1  Beta-hydroxy
+       1  Herbicides
+       1  Chemistry-related
+       1  Steels
+
+(c) BLOCOS SUJOS distintos (bloco : contagem) — top 120:
+     19  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal      This article i
+     16  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+     11  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal   /* start https://
+     11  Category:Stereochemistry     This article is issued from Wikipedia. The text is available under Cre
+      5  Category:Michael Faraday      This article is issued from Wikipedia. The text is available under Cr
+      5  Category:Oxides     This article is issued from Wikipedia. The text is available under Creative Com
+      4  Category:Sewerage   /* start https://en.wikipedia.org/ */   .mw-parser-output .tooltip-dotted{borde
+      3  Category:Xenon compounds Noble gas compoundsHelium compounds HeH+ HeF2‡ LiHe Na2He He2 He3 Neon com
+      3  Category:Concrete      This article is issued from Wikipedia. The text is available under Creative
+      3  Category:Stereochemistry Authority control databases GND     This article is issued from Wikipedia.
+      3  Category:Packaging     This article is issued from Wikipedia. The text is available under Creative
+      3  Category:Sewerage      This article is issued from Wikipedia. The text is available under Creative
+      2  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  Binary compounds o
+      2  Category:Atoms  Portal:Physics / Chemistry      This article is issued from Wikipedia. The text is
+      2  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  Nitrogen speciesHy
+      1  Category:Fibers  /* start https://en.wikipedia.org/ */   .mw-parser-output .navbar{display:inline;f
+      1  Category:Packaging  /* start https://en.wikipedia.org/ */   .mw-parser-output .tooltip-dotted{borde
+      1  Category:Oxide minerals, Stellar population, Cosmochemistry, and Astrochemistry  Ten most common el
+      1  Category:Fictional materials Category:Fiction about physics References  /* start https://en.wikiped
+      1  Category:National Chemistry Week  National Chemistry Week web site     This article is issued from
+      1  Category:Piezoelectric materials.  Magnetic ceramics Ferrites including iron(III) oxide and stronti
+      1  Category:Concrete  Major industries by economic sectorPrimary sector or ′Natural sector′ (raw mater
+      1  Category:Concrete  Authority control databases InternationalGNDFASTNationalUnited StatesFranceBnF d
+      1  Category:Boranes, containing all specific borane-compound articles References  /* start https://en.
+      1  Category:Protactinium compounds Praseodymium compounds References  /* start https://en.wikipedia.or
+      1  Category:DOX - Tripsitter DOx (psychedelics) - Wikipedia Massviews Analysis (Wikipedia Page Views o
+      1  Category:KNC". Homepage of the Karlsruhe Nuclide Chart in the Nucleonica wiki, with subpages. Nucle
+      1  Category:Stereochemistry    /* start https://en.wikipedia.org/ */   .mw-parser-output .asbox{positi
+      1  Category:Americium compounds Notes  /* start https://en.wikipedia.org/ */   .mw-parser-output .refl
+      1  Category:Stereochemistry Concepts in organic chemistry Aromaticity Covalent bonding Functional grou
+      1  Category:Bromine compounds Organobromine compounds References  /* start https://en.wikipedia.org/ *
+      1  Category:Iridium compounds References  /* start https://en.wikipedia.org/ */   .mw-parser-output .r
+      1  Category:Arsenides for a list. References  /* start https://en.wikipedia.org/ */   .mw-parser-outpu
+      1  Category:Iron compounds Cobalt compounds Notes  /* start https://en.wikipedia.org/ */   .mw-parser-
+      1  Category:Functional groups Group contribution method References  /* start https://en.wikipedia.org/
+      1  Category:Sewerage  PollutionHistoryAir Acid rain Air quality index Air pollution measurement Atmosp
+      1  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  Compounds of carbo
+      1  Category:Thulium compounds References  /* start https://en.wikipedia.org/ */   .mw-parser-output .r
+      1  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  E numbers Colors (
+      1  Category:Amine oxides, containing all articles on specific amine-oxide compounds References  /* sta
+      1  Category:Sewerage  Authority control databases GND     This article is issued from Wikipedia. The t
+      1  Category:Waste Index Journals Lists Organizations   /* start https://en.wikipedia.org/ */   .mw-par
+      1  Category:Iron(II) minerals References  /* start https://en.wikipedia.org/ */   .mw-parser-output .s
+      1  Category:Soviet Union–United States relations History of physics (timeline)Classical physics Astron
+      1  Category:Arsenates References  /* start https://en.wikipedia.org/ */   .mw-parser-output .reflist-c
+      1  Category:Oxides Compounds of the ozonide ion    HO3        He   LiO3  Be  B  C  NH4O3N(CH3)4O3  O3
+      1  Category:Palladium compounds Nickel compounds Platinum compounds References  /* start https://en.wi
+      1  Category:Alcohol solvents  External links Solvent miscibility table [1] Diethylenetriamine [2] Hydr
+      1  Category:Physical chemists References  /* start https://en.wikipedia.org/ */   .mw-parser-output .r
+      1  Category:Materials References  /* start https://en.wikipedia.org/ */   .mw-parser-output .reflist-c
+      1  Category:Fellows of the Royal Society of Chemistry). HonFRSC: Honorary Fellow of the Royal Society
+      1  Category:Lithium compounds Lithium-ion battery Lithium Tokamak Experiment Notes  /* start https://e
+      1  Category:Oxides Authority control databases InternationalFASTNationalUnited StatesFranceBnF dataJap
+      1  Category:Arsenic compounds Phosphorus compounds Antimony compounds Germanium compounds Selenium com
+      1  Category:Fluorescent dyes).  References  /* start https://en.wikipedia.org/ */   .mw-parser-output
+      1  Category:Arsenic compounds References  /* start https://en.wikipedia.org/ */   .mw-parser-output .r
+      1  Category:Concrete  Authority control databases GND     This article is issued from Wikipedia. The t
+      1  Category:Atoms  Portal:Physics / Chemistry  Electron configuration Electron shell Atomic orbital Qu
+      1  Category:Stereochemistry      This article is issued from Wikipedia. The text is available under Cr
+      1  Category:Alkylating agents Category:Ethylating agents Category:Methylating agents References  /* st
+      1  Category:Homonuclear diatomic molecules Category:Homonuclear triatomic molecules References  /* sta
+      1  Category:Sewerage  Analytical chemistryInstrumentation Atomic absorption spectrometer Flame emissio
+      1  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  Aryl hydrocarbon r
+      1  Category:Gallium compounds Aluminium compounds Indium compounds Germanium compounds References  /*
+      1  Category:Packaging Anesthesia and anesthesiologyTypes General Sedation Procedural sedation and anal
+      1  Category:Sulfur compounds Oxygen compounds Selenium compounds Phosphorus compounds Chlorine compoun
+      1  Category:Traditional medicine  /* start https://en.wikipedia.org/ */   .mw-parser-output .tooltip-d
+      1  Category:Cobalt minerals Extractive metallurgy Metallurgy Notes  ^ Holleman, A. F., Wiberg, E., Wib
+      1  Category:Indium compounds  Hydrides and halides The hydride InH3 has at best a transitory existence
+      1  Category:Selenium compounds and organoselenium chemistry  Selenium compounds are compounds containi
+      1  Category:Chemistry software. For the use of computers and information science in chemistry, see Che
+      1  Category:Sewerage   Poisoning Toxicity Overdose  Poison History InorganicMetalsToxic metals Berylli
+      1  Category:Oxides Authority control databases GND     This article is issued from Wikipedia. The text
+      1  Category:Matrices (mathematics)      This article is issued from Wikipedia. The text is available u
+      1  Category:Van der Waals molecules (articles about specific chemicals) References  /* start https://e
+      1  Category:Universities in North Korea Education in North Korea Culture of North Korea     /* start h
+      1  Category:Oxides  /* start https://en.wikipedia.org/ */   .mw-parser-output .nobold{font-weight:norm
+      1  Category:Holmium compounds Period 6 element References  /* start https://en.wikipedia.org/ */   .mw
+      1  Category:Nickel compounds Nickel(IV) organometallic complex References  /* start https://en.wikiped
+      1  Category:Samarium compounds Category:Chemical compounds by element Praseodymium compounds Neodymium
+      1  Category:Michael Faraday  Mole conceptsConstants Avogadro constant Boltzmann constant Gas constant
+      1  Category:Chemical weapons in the Syrian civil war     This article is issued from Wikipedia. The te
+      1  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  Salts and covalent
+      1  Category:Xenon compounds General anesthetics (N01A)Inhalational Chloroform‡ Cyclopropane‡ Desfluran
+      1  Category:Yttrium minerals  /* start https://en.wikipedia.org/ */   .mw-parser-output .hlist dl,.mw-
+      1  Category:Thallium compounds and Thallium halides Thallium(III) Thallium(III) compounds resemble the
+      1  Category:Xenon compounds     This article is issued from Wikipedia. The text is available under Cre
+      1  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  Authority control
+      1  Category:Radium compounds Francium compounds Actinium compounds Barium compounds References  /* sta
+      1  Category:Oximes – specific chemicals containing this functional group Nitrone – the N-oxide of an i
+      1  Category:Fellows of the Royal Society of Chemistry for examples of fellows. Honorary Fellowship of
+      1  Category:Waste Index Journals Lists Organizations  Nuclear technology Outline Science Chemistry Eng
+      1  Category:Fluorescent dyes Fluorescence in the life sciences Quenching of fluorescence Fluorescence
+      1  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal  AstrobiologyDiscip
+      1  Category:Associative_magic_squares_of_order_4 Hugo Pfoertner. OEIS sequence A201126 (Maximum water
+      1  Category:Fluorocarbons Fluorochemical industry Hydrofluorocarbon Fluorographene Perfluorocycloalken
+      1  Category:GTK  Category:Software that uses GTK  Commons     /* start https://en.wikipedia.org/ */
+      1  Category:Aluminides for a list.  References  /* start https://en.wikipedia.org/ */   .mw-parser-out
+      1  Category:Lists of products      This article is issued from Wikipedia. The text is available under
+      1  Category:Germanium compounds Silicon compounds Tin compounds Gallium compounds Arsenic compounds Re
+      1  Category:Carbon-heteroatom bond forming reactions   2 Acylation and related processes     3 Carbon-
+      1  Category:Carbon-carbon bond forming reactions   4 Heterocycle forming reactions RXNO:0000349 Catego
+      1  Category:Organic reduction reactions   8 Oxidations  Category:Organic oxidation reactions   9 Funct
+      1  Category:Substitution reactions   10 Functional group addition (FGA)     11 Resolution reactions
+      1  Category:Organic reactions  Name Reactions The following table lists the RXNO identifiers for some
+      1  Category:Sewerage  Chemical solutionsSolution Ideal solution Aqueous solution Solid solution Buffer
+      1  Category:Acidulants". FAIA. Retrieved 2022-09-05.  ^ Fink, Johannes (2020-01-01), Fink, Johannes (e
+      1  Category:Stereochemistry Authority control databases: National Japan    /* start https://en.wikiped
+      1  Category:Paint manufacturers Adhesive Anti-graffiti coating Association for Materials Protection an
+      1  Category:Waste Index Journals Lists Organizations      This article is issued from Wikipedia. The t
+      1  Category:Oxides Monatomic anion compoundsGroup 1 H− Na− K− Rb− Cs− Group 11 Au− Group 13 B Al Ga In
+      1  Category:Acyloins Category:Beta-hydroxy ketones  /* start https://en.wikipedia.org/ */   .mw-parser
+      1  Category:Herbicides by numeric HRAC References  /* start https://en.wikipedia.org/ */   .mw-parser-
+      1  Category:Chemistry-related lists and Index of chemistry articles Chemical elements data references
+      1  Category:Steels). All kinds of steel contain some amount of carbon, by definition, and all ferrous
+
+(c2) EXEMPLOS sujos com id (pra abrir o artigo e conferir):
+   #20  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+   #110  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+   #125  Category:Fibers  /* start https://en.wikipedia.org/ */   .mw-parser-output .navbar{display:inline;f
+   #125  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+   #125  Category:Packaging  /* start https://en.wikipedia.org/ */   .mw-parser-output .tooltip-dotted{borde
+   #177  Category:Oxide minerals, Stellar population, Cosmochemistry, and Astrochemistry  Ten most common el
+   #253  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+   #316  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal   /* start https://
+   #378  Category:Michael Faraday      This article is issued from Wikipedia. The text is available under Cr
+   #408  Category:Xenon compounds Noble gas compoundsHelium compounds HeH+ HeF2‡ LiHe Na2He He2 He3 Neon com
+   #414  Category:Fictional materials Category:Fiction about physics References  /* start https://en.wikiped
+   #658  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal   /* start https://
+   #666  Category:National Chemistry Week  National Chemistry Week web site     This article is issued from
+   #673  Category:Michael Faraday      This article is issued from Wikipedia. The text is available under Cr
+   #674  Category:Michael Faraday      This article is issued from Wikipedia. The text is available under Cr
+   #733  Category:Piezoelectric materials.  Magnetic ceramics Ferrites including iron(III) oxide and stronti
+   #755  Category:Concrete  Major industries by economic sectorPrimary sector or ′Natural sector′ (raw mater
+   #779  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+   #903  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal      This article i
+   #965  Category:Concrete  Authority control databases InternationalGNDFASTNationalUnited StatesFranceBnF d
+   #975  Category:Sewerage   /* start https://en.wikipedia.org/ */   .mw-parser-output .tooltip-dotted{borde
+   #1050  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal      This article i
+   #1060  Category:Astrochemistry  Outer space portal  Astronomy portal  Chemistry portal      This article i
+   #1074  Category:Plastics applications Plasticulture (Agriculture) Specific goods Blister pack Chairs Packa
+   #1155  Category:Concrete      This article is issued from Wikipedia. The text is available under Creative

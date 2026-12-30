@@ -1,0 +1,76 @@
+# LIXO REMOVIDO DO ARTIGO 42
+# Título: Article_42
+# Total removido: 11.4 KB
+
+
+============================================================
+## COMMENTS: Comentários HTML (<!-- ... -->)
+## Removido: 0.0 KB (2x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+<!--htdig_noindex-->
+
+Amostra 2:
+<!--/htdig_noindex-->
+
+
+============================================================
+## JS_INLINE: JavaScript inline (<script>...</script>)
+## Removido: 0.0 KB (1x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+<script src="./_webp_/webpHandler.js"></script>
+
+
+============================================================
+## CSS_INLINE: CSS inline (<style>...</style>)
+## Removido: 11.0 KB (7x)
+## Seguro: NÃO
+============================================================
+
+Amostra 1:
+<style data-mw-deduplicate="TemplateStyles:r71224021"> /* start https://pt.wikipedia.org/ */   .mw-parser-output .ambox{
+
+Amostra 2:
+<style data-mw-deduplicate="TemplateStyles:r70707633"> /* start https://pt.wikipedia.org/ */   .mw-parser-output .infobo
+
+Amostra 3:
+<style data-mw-deduplicate="TemplateStyles:r57048540"> /* start https://pt.wikipedia.org/ */   .mw-parser-output .monosp
+
+
+============================================================
+## META_TECHNICAL: Meta tags técnicas (generator, referrer, etc)
+## Removido: 0.1 KB (1x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+ResourceLoaderDynamicStyles
+
+
+============================================================
+## EMPTY_DIVS: Divs vazias (sem conteúdo)
+## Removido: 0.2 KB (9x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+<div id="mw-content-subtitle"></div>
+
+Amostra 2:
+<div style="padding:0em 0.25em"></div>
+
+Amostra 3:
+<div></div>
+
+
+============================================================
+## WHITESPACE_EXCESS: Espaços em branco excessivos
+## Removido: 0.0 KB (1x)
+## Seguro: SIM
+============================================================
+

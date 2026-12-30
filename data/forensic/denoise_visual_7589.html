@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dossiê Denoise · #7589</title>
+<style>
+:root{
+  --bg:#0f0d0f; --panel:#19171a; --panel2:#2f2e30; --border:#4c4552;
+  --txt:#d2dce6; --mut:#7c7884; --em:#26bc5f; --em2:#197b3f;
+  --blaze:#ff6700; --mag:#c81576; --blue:#006cff; --pink:#ce699e;
+  --disp:'Bahnschrift','Segoe UI Variable Display','DIN Alternate',system-ui,sans-serif;
+  --body:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  --mono:'Cascadia Code','Consolas',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--body);color:var(--txt);background:var(--bg);
+  background-image:
+    radial-gradient(820px 460px at 4% -10%, rgba(38,188,95,.10), transparent 60%),
+    radial-gradient(720px 460px at 100% -6%, rgba(0,108,255,.08), transparent 58%),
+    radial-gradient(rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto,auto,22px 22px;background-attachment:fixed;
+  padding:26px 30px 60px;line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+.masthead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:18px}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--em);
+  text-transform:uppercase}
+.masthead h1{font-family:var(--disp);font-weight:600;font-size:34px;letter-spacing:.5px}
+.masthead .sub{font-family:var(--mono);font-size:13px;color:var(--mut)}
+.masthead .sub b{color:var(--txt);font-weight:600}
+
+/* faixa de telemetria (estilo Horus, não cards) */
+.tele{display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  background:linear-gradient(90deg,rgba(25,23,26,.9),rgba(25,23,26,.5));
+  border:1px solid var(--border);border-radius:10px;padding:12px 18px;margin-bottom:20px}
+.metric{display:flex;flex-direction:column;gap:2px}
+.metric .v{font-family:var(--disp);font-size:22px;font-weight:600;letter-spacing:.4px}
+.metric .v.em{color:var(--em)} .metric .v.blaze{color:var(--blaze)}
+.metric .l{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}
+.bars{display:flex;gap:14px;margin-left:auto;flex-wrap:wrap}
+.bar{width:120px}
+.bar .bl{font-family:var(--mono);font-size:10px;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:3px}
+.bar .track{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;width:0;border-radius:4px;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+
+/* grid dos 3 painéis */
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.panel{background:rgba(25,23,26,.62);border:1px solid var(--border);border-radius:12px;
+  display:flex;flex-direction:column;overflow:hidden;
+  opacity:0;transform:translateY(12px);animation:rise .5s ease forwards}
+.panel:nth-child(2){animation-delay:.08s} .panel:nth-child(3){animation-delay:.16s}
+@keyframes rise{to{opacity:1;transform:none}}
+.phead{display:flex;align-items:center;gap:9px;padding:11px 14px;border-bottom:1px solid var(--border)}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.phead .name{font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:.4px}
+.phead .sz{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.pbody{padding:14px;overflow:auto;max-height:78vh}
+
+/* BRUTO raio-x */
+.raw{font-family:var(--mono);font-size:12px;line-height:1.65;white-space:pre-wrap;
+  word-break:break-word;color:#b9c2cf}
+.raw .rm{background:rgba(255,103,0,.15);border-bottom:1px dotted rgba(255,103,0,.7);
+  border-radius:2px;color:#e7c3ad;transition:background .15s}
+.raw .rm:hover{background:rgba(255,103,0,.34)}
+.raw.holes-off .rm{background:transparent;border-bottom:none;color:#6b7280}
+.raw-toggle{font-family:var(--mono);font-size:10px;color:var(--mut);cursor:pointer;
+  border:1px solid var(--border);border-radius:5px;padding:2px 8px;background:transparent}
+.raw-toggle:hover{color:var(--em);border-color:var(--em)}
+
+/* CORTADO */
+.rule{margin-bottom:14px}
+.rule-h{font-family:var(--mono);font-size:11px;letter-spacing:.5px;display:flex;
+  align-items:center;gap:7px;margin-bottom:6px}
+.rule-h .sw{width:10px;height:10px;border-radius:2px}
+.rule-h .n{color:var(--mut)}
+.frag{display:block;font-family:var(--mono);font-size:11px;line-height:1.5;
+  white-space:pre-wrap;word-break:break-word;padding:6px 9px;margin:4px 0;
+  border-left:3px solid var(--rc,#444);background:rgba(255,255,255,.025);
+  border-radius:0 5px 5px 0;color:#9aa3af;transition:transform .12s,box-shadow .12s}
+.frag:hover{transform:translateX(2px);box-shadow:-3px 0 0 0 var(--rc)}
+.frag.hot{outline:1px solid var(--rc);background:rgba(255,255,255,.06)}
+.empty-rule{font-family:var(--mono);font-size:11px;color:#54596a;font-style:italic;padding:4px 9px}
+
+.foot{margin-top:22px;font-family:var(--mono);font-size:11px;color:var(--mut);
+  border-top:1px solid var(--border);padding-top:12px;display:flex;gap:18px;flex-wrap:wrap}
+.foot b{color:var(--txt);font-weight:600}
+</style>
+<style>/* styles/article.css — tema de leitura (roda DENTRO do iframe sandbox) */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+
+.reader{
+  max-width:720px;margin:0 auto;padding:30px 34px 80px;
+  font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  color:#d6dce6;font-size:15.5px;line-height:1.72;
+}
+.reader h1,.reader h2,.reader h3{font-family:'Bahnschrift','Segoe UI Semibold',sans-serif;color:#eef2f7;line-height:1.25;margin:1.5em 0 .5em;letter-spacing:.3px}
+.reader h1{font-size:1.9em;border-bottom:1px solid #34303b;padding-bottom:.3em}
+.reader h2{font-size:1.4em}.reader h3{font-size:1.15em}
+.reader p{margin:.7em 0}
+.reader a{color:#5fd08a;text-decoration:none;border-bottom:1px solid rgba(95,208,138,.3)}
+.reader a:hover{color:#86e3a8;border-bottom-color:#86e3a8}
+.reader ul,.reader ol{margin:.6em 0 .6em 1.4em}
+.reader li{margin:.25em 0}
+.reader code,.reader pre{font-family:'Cascadia Code','Consolas',monospace}
+.reader code{background:#232029;padding:.1em .4em;border-radius:4px;font-size:.9em;color:#E38D53}
+.reader pre{background:#100e12;border:1px solid #2c2833;border-radius:8px;padding:12px 14px;overflow:auto}
+.reader blockquote{border-left:3px solid #26bc5f;margin:.8em 0;padding:.2em 1em;color:#aeb6c2;background:rgba(38,188,95,.05)}
+/* tabelas / infobox / navbox da Wikipedia: best-effort no tema escuro */
+.reader table{border-collapse:collapse;margin:1em 0;width:auto;font-size:.92em}
+.reader th,.reader td{border:1px solid #34303b;padding:6px 10px;text-align:left;vertical-align:top}
+.reader th{background:#232029;color:#eef2f7}
+.reader .infobox,.reader .navbox,.reader .toc{background:#1d1a22!important;color:#d6dce6!important;border:1px solid #34303b!important;border-radius:8px}
+.reader .infobox th,.reader .infobox td{border-color:#34303b!important}
+.reader img{max-width:100%;height:auto;border-radius:6px}
+.reader sup.reference a{color:#7c7884;border:none}</style>
+</head><body>
+  <div class="masthead">
+    <div>
+      <div class="kicker">Thotharchive · auditoria visual de denoise</div>
+      <h1>Trimethyl ammonium compounds</h1>
+    </div>
+    <div class="sub">REF <b>#7589</b> · amostra: #7589 · #7676 · #1809 · #7750 · #7963 · #1462 · #6230 · #8397</div>
+  </div>
+
+  <div class="tele">
+    <div class="metric"><span class="v">1,008</span><span class="l">bruto (chars)</span></div>
+    <div class="metric"><span class="v em">434</span><span class="l">limpo</span></div>
+    <div class="metric"><span class="v blaze">574</span><span class="l">removido</span></div>
+    <div class="metric"><span class="v">57%</span><span class="l">redução</span></div>
+    <div class="bars"><div class="bar"><div class="bl"><span style="color:#ff6700">CSS-texto</span><span>0%</span></div><div class="track"><div class="fill" data-pct="0" style="background:#ff6700"></div></div></div><div class="bar"><div class="bl"><span style="color:#c81576">Blocos</span><span>0%</span></div><div class="track"><div class="fill" data-pct="0" style="background:#c81576"></div></div></div><div class="bar"><div class="bl"><span style="color:#006cff">Rodapé</span><span>24%</span></div><div class="track"><div class="fill" data-pct="24" style="background:#006cff"></div></div></div><div class="bar"><div class="bl"><span style="color:#e8aa00">Navbox</span><span>0%</span></div><div class="track"><div class="fill" data-pct="0" style="background:#e8aa00"></div></div></div><div class="bar"><div class="bl"><span style="color:#ce699e">Eco</span><span>33%</span></div><div class="track"><div class="fill" data-pct="33" style="background:#ce699e"></div></div></div></div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="phead"><span class="dot" style="background:var(--blaze)"></span>
+        <span class="name">BRUTO · raio-x</span>
+        <button class="raw-toggle" id="rawToggle">ocultar cortes</button></div>
+      <div class="pbody"><pre class="raw" id="rawBody"><mark class="rm">           Trimethyl ammonium compounds                                                                                                                               Trimethyl ammonium compounds                                                                                                         Trimethyl ammonium compounds </mark>are a type of quaternary ammonium compound with three methyl groups at the nitrogen, with a more complicated carbon chain derivative at the fourth position. Examples include:  Betaine Bethanechol Carnitine and its derivatives Choline and its derivatives Methacholine Muscarine Trimethylglycine Benzyltrimethylammonium External links Trimethyl+ammonium+compounds at the U.S. National Library of Medicine Medical Subject Headings (MeSH)<mark class="rm">     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          </mark></pre></div>
+    </section>
+    <section class="panel">
+      <div class="phead"><span class="dot" style="background:var(--em)"></span>
+        <span class="name">LIMPO · leitor</span>
+        <span class="sz">434 c</span></div>
+      <div class="pbody"><div class="reader"><p>are a type of quaternary ammonium compound with three methyl groups at the nitrogen, with a more complicated carbon chain derivative at the fourth position. Examples include:  Betaine Bethanechol Carnitine and its derivatives Choline and its derivatives Methacholine Muscarine Trimethylglycine Benzyltrimethylammonium External links Trimethyl+ammonium+compounds at the U.S. National Library of Medicine Medical Subject Headings (MeSH)</p></div></div>
+    </section>
+    <section class="panel">
+      <div class="phead"><span class="dot" style="background:var(--blue)"></span>
+        <span class="name">CORTADO · por regra</span>
+        <span class="sz">574 c</span></div>
+      <div class="pbody"><div class="rule"><div class="rule-h"><span class="sw" style="background:#ff6700"></span><span style="color:#ff6700">CSS-texto  /* … */</span><span class="n">· 0 trecho(s)</span></div><div class="empty-rule">— nada removido por esta regra —</div></div><div class="rule"><div class="rule-h"><span class="sw" style="background:#c81576"></span><span style="color:#c81576">Blocos órfãos { }</span><span class="n">· 0 trecho(s)</span></div><div class="empty-rule">— nada removido por esta regra —</div></div><div class="rule"><div class="rule-h"><span class="sw" style="background:#006cff"></span><span style="color:#006cff">Rodapé (licença)</span><span class="n">· 1 trecho(s)</span></div><code class="frag" style="--rc:#006cff" data-txt="     This article is issued from Wikiped">     This article is issued from Wikipedia. The text is available under Creative Commons Attribution-Share Alike 4.0 unless otherwise noted. Additional terms may apply for the media files.                                                          </code></div><div class="rule"><div class="rule-h"><span class="sw" style="background:#e8aa00"></span><span style="color:#e8aa00">Navbox (authority/cat/tpl)</span><span class="n">· 0 trecho(s)</span></div><div class="empty-rule">— nada removido por esta regra —</div></div><div class="rule"><div class="rule-h"><span class="sw" style="background:#ce699e"></span><span style="color:#ce699e">Eco do título</span><span class="n">· 1 trecho(s)</span></div><code class="frag" style="--rc:#ce699e" data-txt="           Trimethyl ammonium compounds ">           Trimethyl ammonium compounds                                                                                                                               Trimethyl ammonium compounds                                                                                                         Trimethyl ammonium compounds </code></div></div>
+    </section>
+  </div>
+
+  <div class="foot">
+    <span>gerado por <b>tests/teste_denoise_visual.py</b></span>
+    <span>bruto→limpo via difflib (desenho) · denoise via <b>handlers.py</b> (lógica)</span>
+    <span>hover num trecho cortado → realça no BRUTO</span>
+  </div>
+
+<script>
+(function(){
+  // medidores enchem no load
+  requestAnimationFrame(function(){
+    document.querySelectorAll('.fill').forEach(function(f){
+      f.style.width = (f.dataset.pct || 0) + '%';
+    });
+  });
+  // toggle raio-x no bruto
+  var tgl = document.getElementById('rawToggle');
+  var raw = document.getElementById('rawBody');
+  if(tgl && raw){
+    tgl.addEventListener('click', function(){
+      raw.classList.toggle('holes-off');
+      tgl.textContent = raw.classList.contains('holes-off') ? 'mostrar cortes' : 'ocultar cortes';
+    });
+  }
+  // hover no fragmento -> realça 1ª ocorrência no bruto (best effort)
+  var marks = raw ? Array.prototype.slice.call(raw.querySelectorAll('.rm')) : [];
+  document.querySelectorAll('.frag').forEach(function(fr){
+    fr.addEventListener('mouseenter', function(){
+      var needle = (fr.dataset.txt || '').slice(0,40);
+      if(!needle) return;
+      marks.forEach(function(m){
+        if(m.textContent.indexOf(needle) === 0 || m.textContent.slice(0,40) === needle){
+          m.classList.add('hot');
+        }
+      });
+    });
+    fr.addEventListener('mouseleave', function(){
+      marks.forEach(function(m){ m.classList.remove('hot'); });
+    });
+  });
+})();
+</script>
+</body></html>

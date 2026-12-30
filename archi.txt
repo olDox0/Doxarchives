@@ -1,0 +1,25 @@
+src/
+    houses/
+        thoth_engine/
+        benzaiten_gui/
+            __init__.py
+            frontend_assembler.py
+            thoth_window.py
+            handlers.py
+            frontend/
+                layout.html
+                partials/
+                    topbar.html
+                    sidebar.html
+                    results.html
+                    article_viewer.html
+                    bottombar.html
+                styles/
+                    tokens.css
+                    layout.css
+                    components.css
+                    article.css
+                scripts/
+                    hermes.js
+                    ui.js
+                    search.js

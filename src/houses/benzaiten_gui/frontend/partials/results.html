@@ -1,0 +1,36 @@
+<!-- partials/results.html -->
+<main class="content" id="content" data-view="grid">
+  <div class="content-header">
+    <h1 class="content-title" id="results-title">Acervo <span class="results-count" id="results-count"></span></h1>
+    <div class="header-tools">
+      <div class="filters">
+        <button class="filter-chip active" data-filter="all">Todos</button>
+        <button class="filter-chip" data-filter="art">Artigos</button>
+        <button class="filter-chip" data-filter="tbl">Tabelas</button>
+      </div>
+      <div class="view-switch" id="view-switch" data-view="grid" role="group" aria-label="Modo de visualização">
+        <span class="vs-thumb" id="vs-thumb"></span>
+        <button class="view-btn active" data-view="grid" title="Blocos" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button class="view-btn" data-view="list" title="Lista" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <section class="empty" id="empty">
+    <div class="empty-glyph">📖</div>
+    <h2>O acervo está pronto para consulta</h2>
+    <p>Digite um termo na busca ou experimente uma sugestão abaixo.</p>
+    <div class="suggests" id="suggests">
+      <button class="suggest" data-q="oxidation">oxidation</button>
+      <button class="suggest" data-q="algorithm">algorithm</button>
+      <button class="suggest" data-q="python">python</button>
+      <button class="suggest" data-q="metalloid">metalloid</button>
+    </div>
+  </section>
+
+  <div class="results" id="results" hidden></div>
+</main>

@@ -1,0 +1,67 @@
+# LIXO REMOVIDO DO ARTIGO 961
+# Título: Article_961
+# Total removido: 1.0 KB
+
+
+============================================================
+## COMMENTS: Comentários HTML (<!-- ... -->)
+## Removido: 0.0 KB (2x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+<!--htdig_noindex-->
+
+Amostra 2:
+<!--/htdig_noindex-->
+
+
+============================================================
+## JS_INLINE: JavaScript inline (<script>...</script>)
+## Removido: 0.0 KB (1x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+<script src="./_webp_/webpHandler.js"></script>
+
+
+============================================================
+## CSS_INLINE: CSS inline (<style>...</style>)
+## Removido: 0.9 KB (2x)
+## Seguro: NÃO
+============================================================
+
+Amostra 1:
+<style data-mw-deduplicate="TemplateStyles:r71140000"> /* start https://pt.wikipedia.org/ */   .mw-parser-output .hatnot
+
+Amostra 2:
+<style data-mw-deduplicate="TemplateStyles:r69325977"> /* start https://pt.wikipedia.org/ */   @media(max-width:768px){.
+
+
+============================================================
+## META_TECHNICAL: Meta tags técnicas (generator, referrer, etc)
+## Removido: 0.1 KB (1x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+ResourceLoaderDynamicStyles
+
+
+============================================================
+## EMPTY_DIVS: Divs vazias (sem conteúdo)
+## Removido: 0.0 KB (1x)
+## Seguro: SIM
+============================================================
+
+Amostra 1:
+<div id="mw-content-subtitle"></div>
+
+
+============================================================
+## WHITESPACE_EXCESS: Espaços em branco excessivos
+## Removido: 0.0 KB (1x)
+## Seguro: SIM
+============================================================
+
