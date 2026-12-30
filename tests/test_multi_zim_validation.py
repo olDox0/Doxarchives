@@ -91,7 +91,13 @@ def test_empty_file(tmp_path):
 
 def test_missing_tables(tmp_path):
     db = tmp_path / "invalid.db"
-    sqlite3.connect(db).close()
+
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute("CREATE TABLE unrelated (id INTEGER)")
+        conn.commit()
+    finally:
+        conn.close()
 
     with pytest.raises(RuntimeError, match="Tabelas obrigatórias ausentes"):
         validate_database(db)
@@ -99,14 +105,37 @@ def test_missing_tables(tmp_path):
 
 def test_fts_mismatch(tmp_path):
     db = tmp_path / "mismatch.db"
-    create_database(db, [("a", "Alpha", "Texto alpha")])
 
+    # Cria um banco com artigo, mas sem sua entrada correspondente no FTS5.
     conn = sqlite3.connect(db)
     try:
-        conn.execute("DELETE FROM articles_fts")
+        conn.execute("""
+            CREATE TABLE articles (
+                id INTEGER PRIMARY KEY,
+                path TEXT UNIQUE,
+                title TEXT,
+                summary TEXT
+            )
+        """)
+
+        conn.execute("""
+            CREATE VIRTUAL TABLE articles_fts USING fts5(
+                title,
+                summary,
+                content='',
+                tokenize='porter unicode61 remove_diacritics 2'
+            )
+        """)
+
+        conn.execute("""
+            INSERT INTO articles (id, path, title, summary)
+            VALUES (1, 'a', 'Alpha', 'Texto alpha')
+        """)
+
         conn.commit()
     finally:
         conn.close()
 
     with pytest.raises(RuntimeError, match="Divergência articles/FTS5"):
         validate_database(db)
+

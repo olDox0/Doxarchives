@@ -158,9 +158,15 @@ def run_many(paths, output, batch=2000, dictionaries=None, pipeline_factory=None
                                         dict_path=str(dictionary) if dictionary else None,
                                         batch_size=batch)
             asyncio.run(pipeline.run())
+
             if not partial.is_file():
                 raise RuntimeError("Pipeline não produziu banco")
+
+            validation = validate_database(partial)
+
             os.replace(partial, db)
+
+            entry["validation"] = validation
             entry["status"] = "complete"
         except Exception as exc:
             entry["status"] = "failed"

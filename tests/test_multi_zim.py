@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-
+import sqlite3
 import pytest
 
 from src.houses.thoth_engine.multi_zim import run_many, source_key
@@ -14,8 +14,41 @@ class FakePipeline:
         self.calls.append((zim, kwargs))
 
     async def run(self):
-        Path(self.db).write_bytes(b"fake-db")
+        conn = sqlite3.connect(self.db)
 
+        try:
+            conn.execute("""
+                CREATE TABLE articles (
+                    id INTEGER PRIMARY KEY,
+                    path TEXT UNIQUE,
+                    title TEXT,
+                    summary TEXT
+                )
+            """)
+
+            conn.execute("""
+                CREATE VIRTUAL TABLE articles_fts USING fts5(
+                    title,
+                    summary,
+                    content='',
+                    tokenize='porter unicode61 remove_diacritics 2'
+                )
+            """)
+
+            conn.execute("""
+                INSERT INTO articles (id, path, title, summary)
+                VALUES (1, 'test', 'Test', 'Test article')
+            """)
+
+            conn.execute("""
+                INSERT INTO articles_fts (rowid, title, summary)
+                VALUES (1, 'Test', 'Test article')
+            """)
+
+            conn.commit()
+
+        finally:
+            conn.close()
 
 def test_multiple_and_resume(tmp_path):
     FakePipeline.calls = []
@@ -69,3 +102,33 @@ def test_duplicate_and_dictionary_count(tmp_path):
         run_many([a, a], tmp_path / "out")
     with pytest.raises(ValueError):
         run_many([a], tmp_path / "out", dictionaries=["x", "y"])
+
+def test_invalid_database_is_not_published(tmp_path):
+    class InvalidPipeline(FakePipeline):
+        async def run(self):
+            Path(self.db).write_bytes(b"invalid-database")
+
+    a = tmp_path / "a.zim"
+    a.write_bytes(b"a")
+
+    out = tmp_path / "out"
+
+    failures = run_many(
+        [a],
+        out,
+        pipeline_factory=InvalidPipeline,
+    )
+
+    assert len(failures) == 1
+
+    assert (out / (source_key(a) + ".partial.db")).exists()
+    assert not (out / (source_key(a) + ".db")).exists()
+
+    manifest = json.loads(
+        (out / "manifest.json").read_text(encoding="utf-8")
+    )
+
+    entry = manifest["sources"][source_key(a)]
+
+    assert entry["status"] == "failed"
+    assert "error" in entry

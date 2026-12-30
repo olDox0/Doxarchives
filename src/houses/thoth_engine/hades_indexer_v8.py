@@ -79,8 +79,8 @@ class HadesIndexerV8:
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         conn = sqlite3.connect(self.db_path)
         try:
-            conn.execute("PRAGMA journal_mode=OFF")
-            conn.execute("PRAGMA synchronous=OFF")
+            conn.execute("PRAGMA journal_mode=DELETE")
+            conn.execute("PRAGMA synchronous=FULL")
             conn.execute("PRAGMA cache_size=-8000")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS articles (
@@ -180,43 +180,61 @@ class HadesIndexerV8:
             self._check_memory()
 
     def flush_to_hades(self):
-        """Grava batch no banco com FTS5 enxuto (otimizado)."""
+        """Grava artigos novos e suas entradas FTS5."""
         if not self._current_batch:
             return
+
         t0 = time.perf_counter()
         conn = sqlite3.connect(self.db_path)
+
         try:
-            conn.execute("PRAGMA synchronous=OFF")
+            conn.execute("PRAGMA synchronous=FULL")
             conn.execute("BEGIN TRANSACTION")
-            
-            # Insert dos artigos
-            conn.executemany("""
-                INSERT OR IGNORE INTO articles (path, title, compressed_content, raw_size)
-                VALUES (?, ?, ?, ?)
-            """, [(row[0], row[1], row[2], row[4]) for row in self._current_batch])
-            
-            # Coleta IDs e prepara FTS5
+
             fts_rows = []
+
             for row in self._current_batch:
-                article_id = conn.execute(
-                    "SELECT id FROM articles WHERE path = ?", (row[0],)
-                ).fetchone()
-                if article_id:
-                    words = row[3].split()
-                    summary = ' '.join(words[:300])
-                    fts_rows.append((article_id[0], row[1], summary))
-            
-            # Batch insert no FTS5
-            conn.executemany(
-                "INSERT INTO articles_fts (rowid, title, summary) VALUES (?, ?, ?)",
-                fts_rows
-            )
-            
+                cursor = conn.execute("""
+                    INSERT INTO articles (
+                        path, title, compressed_content, raw_size
+                    )
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(path) DO NOTHING
+                """, (row[0], row[1], row[2], row[4]))
+
+                # Ignora duplicados também no FTS5.
+                if cursor.rowcount == 0:
+                    continue
+
+                article_id = cursor.lastrowid
+                summary = " ".join(row[3].split()[:300])
+
+                fts_rows.append((article_id, row[1], summary))
+
+            conn.executemany("""
+                INSERT INTO articles_fts (rowid, title, summary)
+                VALUES (?, ?, ?)
+            """, fts_rows)
+
             conn.commit()
-            self._telemetry['batches'] += 1
-            self._telemetry['db_write_time'] += (time.perf_counter() - t0)
-            print(f"   {Fore.GREEN}✔{Style.RESET_ALL} Batch {self._telemetry['batches']}: {len(self._current_batch)} artigos.")
+
+            self._telemetry["batches"] += 1
+            self._telemetry["db_write_time"] += (
+                time.perf_counter() - t0
+            )
+
+            print(
+                f"   {Fore.GREEN}✔{Style.RESET_ALL} "
+                f"Batch {self._telemetry['batches']}: "
+                f"{len(fts_rows)} artigos novos."
+            )
+
             self._current_batch = []
+
+        except Exception:
+            conn.rollback()
+            raise
+
         finally:
             conn.close()
 
