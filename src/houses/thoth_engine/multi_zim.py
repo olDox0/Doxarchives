@@ -1,11 +1,92 @@
 """Sequential multi-ZIM indexing with per-source publication and a durable manifest."""
 import asyncio
 import hashlib
+import sqlite3
 import json
 import os
 from pathlib import Path
 import re
 
+def validate_database(db_path):
+    """Valida integridade SQLite e correspondência entre articles e FTS5."""
+    db_path = Path(db_path)
+
+    if not db_path.is_file():
+        raise RuntimeError(f"Banco não encontrado: {db_path}")
+
+    if db_path.stat().st_size == 0:
+        raise RuntimeError(f"Banco vazio: {db_path}")
+
+    conn = sqlite3.connect(str(db_path))
+
+    try:
+        integrity = conn.execute("PRAGMA integrity_check").fetchone()
+
+        if not integrity or integrity[0] != "ok":
+            detail = integrity[0] if integrity else "sem resultado"
+            raise RuntimeError(f"SQLite integrity_check falhou: {detail}")
+
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
+            )
+        }
+
+        required = {"articles", "articles_fts"}
+        missing = required - tables
+
+        if missing:
+            raise RuntimeError(
+                f"Tabelas obrigatórias ausentes: {', '.join(sorted(missing))}"
+            )
+
+        article_count = conn.execute(
+            "SELECT COUNT(*) FROM articles"
+        ).fetchone()[0]
+
+        fts_count = conn.execute(
+            "SELECT COUNT(*) FROM articles_fts"
+        ).fetchone()[0]
+
+        missing_fts = conn.execute("""
+            SELECT COUNT(*)
+            FROM articles AS a
+            LEFT JOIN articles_fts AS f ON f.rowid = a.id
+            WHERE f.rowid IS NULL
+        """).fetchone()[0]
+
+        orphan_fts = conn.execute("""
+            SELECT COUNT(*)
+            FROM articles_fts AS f
+            LEFT JOIN articles AS a ON a.id = f.rowid
+            WHERE a.id IS NULL
+        """).fetchone()[0]
+
+        if article_count != fts_count or missing_fts or orphan_fts:
+            raise RuntimeError(
+                "Divergência articles/FTS5: "
+                f"articles={article_count}, fts={fts_count}, "
+                f"sem_fts={missing_fts}, fts_sem_article={orphan_fts}"
+            )
+
+        conn.execute(
+            "INSERT INTO articles_fts(articles_fts) VALUES('integrity-check')"
+        )
+        conn.commit()
+
+        return {
+            "integrity": "ok",
+            "articles": article_count,
+            "fts_entries": fts_count,
+            "empty": article_count == 0,
+        }
+
+    except sqlite3.Error as exc:
+        raise RuntimeError(f"Falha na validação SQLite/FTS5: {exc}") from exc
+
+    finally:
+        conn.close()
 
 def identity(path):
     path = Path(path).resolve()
