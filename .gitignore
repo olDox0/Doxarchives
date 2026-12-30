@@ -20,7 +20,8 @@ build/
 dist/
 *.egg-info/
 *.spec
-*.dll # dependendo pode ser problematico
+# Bibliotecas compiladas
+*.dll
 hermes_async_log.dll*
 
 
@@ -76,7 +77,11 @@ Vers/
 *.mak
 *.log
 
-data/
+# Dados locais — preservar estrutura de acervo
+data/*
+!data/acervo/
+!data/acervo/bricks/
+!data/acervo/bricks/*.py
 
 # ====== Doxoade cache files ======
 .doxoade_cache/
@@ -263,3 +268,17 @@ data/logs/typhon_heartbeats.jsonl
 !PipelineHelp.txt
 !*.dox
 globe_prototype/data/ 
+
+# Acervo local e arquivos grandes
+data/zim/
+data/dicts/*.zdict
+
+# Acervos e bases externas volumosas
+*.zim
+*.zim.part
+*.bz2
+*.zst
+*.parquet
+*.lmdb
+*.mdb
+
