@@ -237,10 +237,13 @@ class PatternStore:
         """
         pre, aligned, post = _align(html)
 
-        # Template extraction
-        if self.has_template:
+        # Template extraction — só para páginas que realmente seguem o modelo.
+        # Sem essa conferência, uma página de outro site perdia o começo e
+        # ganhava o cabeçalho e o rodapé do site usado para criar o modelo.
+        use_template = self.has_template and self._matches_template(aligned)
+        if use_template:
             title, middle = self._extract_middle(aligned)
-            has_close = aligned.find("</title>", len(self.template["region_a"])) >= 0
+            has_close = True
         else:
             title = ""
             middle = aligned
@@ -255,7 +258,7 @@ class PatternStore:
             middle = self._line_encode(middle)
 
         # Serialize to compact bytes
-        flags = (1 if has_close else 0) | (2 if self.has_template else 0)
+        flags = (1 if has_close else 0) | (2 if use_template else 0)
 
         parts = [
             struct.pack("<BB", _ART_VERSION, flags),
@@ -415,6 +418,16 @@ class PatternStore:
             "region_b": region_b,
             "region_c": region_c,
         }
+
+    def _matches_template(self, aligned):
+        ra, rb, rc = (self.template[k] for k in ("region_a", "region_b", "region_c"))
+        if not aligned.startswith(ra):
+            return False
+        close_pos = aligned.find("</title>", len(ra))
+        if close_pos < 0:
+            return False
+        rest = aligned[close_pos + len("</title>"):]
+        return len(rest) >= len(rb) + len(rc) and rest.startswith(rb) and rest.endswith(rc)
 
     def _extract_middle(self, aligned):
         ra = self.template["region_a"]
