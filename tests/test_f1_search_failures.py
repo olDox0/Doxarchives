@@ -11,7 +11,30 @@ from src.houses.thoth_engine.federated.models import HadesSource
 
 
 class SearchFailureTests(unittest.TestCase):
-    def test_corrupt_source_is_reported(self):
+    def test_structurally_corrupt_source_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "broken_schema.db"
+
+            # A tabela articles existe, mas o índice FTS5 está ausente.
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.execute("""
+                    CREATE TABLE articles (
+                        id INTEGER PRIMARY KEY,
+                        path TEXT,
+                        title TEXT,
+                        compressed_content BLOB,
+                        raw_size INTEGER
+                    )
+                """)
+
+            response = FederatedEngine(
+                [HadesSource("broken_schema", db)]
+            ).search("termo")
+
+            self.assertEqual(response.results, ())
+            self.assertEqual(len(response.failures), 1)
+            self.assertIn("articles_fts", response.failures[0].error)
+    def test_corrupt_article_does_not_fail_federated_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "broken.db"
             with closing(sqlite3.connect(db)) as conn, conn:
@@ -28,7 +51,13 @@ class SearchFailureTests(unittest.TestCase):
             finally:
                 searcher.close()
             response = FederatedEngine([HadesSource("broken", db)]).search("termo")
-            self.assertEqual(len(response.failures), 1)
+
+            self.assertEqual(response.failures, ())
+            self.assertEqual(len(response.results), 1)
+            self.assertIn(
+                "Erro na descompressão",
+                response.results[0].snippet,
+            )
             self.assertEqual(response.results, ())
 
 

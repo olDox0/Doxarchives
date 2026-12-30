@@ -31,6 +31,9 @@ class HadesAdapter:
         # zero-hit result; standalone NexusSearcher keeps its legacy behavior.
         if hasattr(self._searcher, "raise_search_errors"):
             self._searcher.raise_search_errors = True
+
+        if hasattr(self._searcher, "tolerate_decompression_errors"):
+            self._searcher.tolerate_decompression_errors = True
         try:
             # Fail early for incompatible/empty SQLite files instead of silently reporting no hits.
             self._searcher.conn.execute("SELECT 1 FROM articles_fts LIMIT 0")
