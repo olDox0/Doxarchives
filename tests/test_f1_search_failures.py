@@ -58,7 +58,6 @@ class SearchFailureTests(unittest.TestCase):
                 "Erro na descompressão",
                 response.results[0].snippet,
             )
-            self.assertEqual(response.results, ())
 
 
 if __name__ == "__main__":
